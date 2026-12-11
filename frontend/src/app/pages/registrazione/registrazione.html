@@ -1,0 +1,56 @@
+<div class="mx-auto max-w-sm rounded-xl border border-bordo bg-superficie p-6 shadow-sm">
+    <h1 class="mb-4 font-serif text-3xl font-bold">Registrati</h1>
+
+    <form [formRoot]="modulo" class="flex flex-col gap-4">
+        <div>
+            <label for="username" class="etichetta">Username</label>
+            <input
+                id="username"
+                [formField]="modulo.username"
+                autocomplete="username"
+                class="campo"
+            />
+            <app-messaggi-errore [stato]="modulo.username()" />
+        </div>
+
+        <div>
+            <label for="password" class="etichetta">Password</label>
+            <input
+                id="password"
+                type="password"
+                [formField]="modulo.password"
+                autocomplete="new-password"
+                class="campo"
+            />
+            <app-messaggi-errore [stato]="modulo.password()" />
+        </div>
+
+        <div>
+            <label for="conferma" class="etichetta">Ripeti la password</label>
+            <input
+                id="conferma"
+                type="password"
+                [formField]="modulo.conferma"
+                autocomplete="new-password"
+                class="campo"
+            />
+            <app-messaggi-errore [stato]="modulo.conferma()" />
+        </div>
+
+        @if (errore()) {
+            <p class="riquadro-errore">{{ errore() }}</p>
+        }
+
+        <button type="submit" [disabled]="modulo().submitting()" class="bottone">
+            @if (modulo().submitting()) {
+                Registrazione...
+            } @else {
+                Registrati
+            }
+        </button>
+    </form>
+
+    <p class="mt-4 text-sm text-tenue">
+        Hai già un account? <a routerLink="/login" class="text-accento underline">Accedi</a>
+    </p>
+</div>

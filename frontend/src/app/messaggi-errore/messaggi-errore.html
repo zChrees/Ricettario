@@ -1,0 +1,6 @@
+<!-- touched: senza, il form si aprirebbe gia' pieno di rosso (giorno 8) -->
+@if (stato().touched()) {
+    @for (errore of stato().errors(); track $index) {
+        <p class="mt-1 text-sm text-errore">{{ errore.message }}</p>
+    }
+}

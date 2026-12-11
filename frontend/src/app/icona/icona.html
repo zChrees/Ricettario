@@ -1,0 +1,16 @@
+<!-- aria-hidden: per chi usa un lettore di schermo l'icona e' solo decorazione -->
+<svg
+    xmlns="http://www.w3.org/2000/svg"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke-width="1.5"
+    stroke="currentColor"
+    class="size-full"
+    aria-hidden="true"
+>
+    @for (tratto of tratti(); track $index) {
+        <!-- [attr.d]: "d" non e' una proprieta' dell'elemento, e' un attributo
+             dell'SVG, quindi si collega con attr. davanti -->
+        <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="tratto" />
+    }
+</svg>

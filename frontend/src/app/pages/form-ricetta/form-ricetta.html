@@ -1,0 +1,157 @@
+<h1 class="mb-6 font-serif text-3xl font-bold">
+    @if (modifica()) {
+        Modifica ricetta
+    } @else {
+        Nuova ricetta
+    }
+</h1>
+
+@if (caricamento()) {
+    <div class="flex justify-center py-20">
+        <div
+            class="size-10 animate-spin rounded-full border-4 border-accento border-t-transparent"
+        ></div>
+    </div>
+} @else {
+    <form [formRoot]="modulo" class="flex max-w-3xl flex-col gap-5">
+        <div>
+            <label for="titolo" class="etichetta">Titolo</label>
+            <input id="titolo" [formField]="modulo.titolo" class="campo" />
+            <app-messaggi-errore [stato]="modulo.titolo()" />
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div>
+                <label for="categoria" class="etichetta">Categoria</label>
+                <select id="categoria" [formField]="modulo.categoriaId" class="campo">
+                    <option value="">Scegli...</option>
+                    @for (c of ricette.categorie(); track c.id) {
+                        <option [value]="c.id">{{ c.nome }}</option>
+                    }
+                </select>
+                <app-messaggi-errore [stato]="modulo.categoriaId()" />
+            </div>
+
+            <div>
+                <label for="minuti" class="etichetta">Minuti</label>
+                <input id="minuti" type="number" [formField]="modulo.minuti" class="campo" />
+                <app-messaggi-errore [stato]="modulo.minuti()" />
+            </div>
+
+            <div>
+                <label for="difficolta" class="etichetta">Difficoltà</label>
+                <select id="difficolta" [formField]="modulo.difficolta" class="campo">
+                    <option value="">Scegli...</option>
+                    @for (d of difficolta; track d) {
+                        <option [value]="d">{{ d }}</option>
+                    }
+                </select>
+                <app-messaggi-errore [stato]="modulo.difficolta()" />
+            </div>
+        </div>
+
+        <div>
+            <label for="immagine" class="etichetta">Foto (indirizzo, facoltativa)</label>
+            <input
+                id="immagine"
+                [formField]="modulo.immagine"
+                placeholder="https://..."
+                class="campo"
+            />
+            <app-messaggi-errore [stato]="modulo.immagine()" />
+        </div>
+
+        <!-- GLI INGREDIENTI: una riga per ingrediente, tante quante sono nella lista -->
+        <fieldset>
+            <legend class="etichetta">Ingredienti</legend>
+            <div class="flex flex-col gap-3">
+                @for (riga of modulo.ingredienti; track $index) {
+                    <div class="grid grid-cols-12 items-start gap-2">
+                        <div class="col-span-12 sm:col-span-6">
+                            <input
+                                [formField]="riga.nome"
+                                placeholder="Ingrediente"
+                                [attr.aria-label]="'Nome ingrediente ' + ($index + 1)"
+                                class="campo"
+                            />
+                            <app-messaggi-errore [stato]="riga.nome()" />
+                        </div>
+                        <div class="col-span-5 sm:col-span-2">
+                            <!-- step="any": accetta anche i decimali (0,5) -->
+                            <input
+                                type="number"
+                                step="any"
+                                [formField]="riga.quantita"
+                                placeholder="Quantità"
+                                [attr.aria-label]="'Quantità ingrediente ' + ($index + 1)"
+                                class="campo"
+                            />
+                            <app-messaggi-errore [stato]="riga.quantita()" />
+                        </div>
+                        <div class="col-span-5 sm:col-span-3">
+                            <select
+                                [formField]="riga.unita"
+                                [attr.aria-label]="'Unità ingrediente ' + ($index + 1)"
+                                class="campo"
+                            >
+                                <option value="">(nessuna)</option>
+                                @for (u of unita; track u) {
+                                    <option [value]="u">{{ u }}</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1">
+                            <!-- almeno un ingrediente deve restare -->
+                            <button
+                                type="button"
+                                (click)="togliRiga($index)"
+                                [disabled]="dati().ingredienti.length === 1"
+                                class="bottone-chiaro w-full px-2"
+                                title="Togli questo ingrediente"
+                            >
+                                <app-icona nome="x" class="size-5" />
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+            <button
+                type="button"
+                (click)="aggiungiRiga()"
+                [disabled]="dati().ingredienti.length >= massimoIngredienti"
+                class="bottone-chiaro mt-3"
+            >
+                <app-icona nome="piu" class="size-5" />
+                Aggiungi ingrediente
+            </button>
+        </fieldset>
+
+        <div>
+            <label for="procedimento" class="etichetta">Procedimento</label>
+            <textarea
+                id="procedimento"
+                [formField]="modulo.procedimento"
+                rows="8"
+                class="campo"
+            ></textarea>
+            <p class="text-sm text-tenue">{{ dati().procedimento.length }} / 5000</p>
+            <app-messaggi-errore [stato]="modulo.procedimento()" />
+        </div>
+
+        @if (errore()) {
+            <p class="riquadro-errore">{{ errore() }}</p>
+        }
+
+        <div class="flex gap-2">
+            <!-- submitting(): mentre aspetta il server, niente doppi click (giorno 8) -->
+            <button type="submit" [disabled]="modulo().submitting()" class="bottone">
+                @if (modulo().submitting()) {
+                    Salvataggio...
+                } @else {
+                    Salva
+                }
+            </button>
+            <a routerLink="/ricette" class="bottone-chiaro">Annulla</a>
+        </div>
+    </form>
+}

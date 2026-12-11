@@ -1,0 +1,6 @@
+/* :host e' il tag <app-icona> stesso: di suo e' "inline" e non ha una
+   grandezza, cosi' la classe size-5 di chi lo usa ha effetto */
+:host {
+    display: inline-block;
+    flex-shrink: 0;
+}

@@ -1,0 +1,118 @@
+/*
+ * Gli stili di tutta l'app.
+ *
+ * I COLORI PER RUOLO. Nelle classi non si scrive mai un colore vero
+ * (bg-orange-700), ma il suo ruolo: bg-accento, text-testo, bg-sfondo.
+ * I ruoli sono definiti qui sotto in @theme: Tailwind crea da soli
+ * bg-accento, text-accento, border-accento... e dietro ognuno c'e' una
+ * variabile CSS (--color-accento).
+ *
+ * I TEMI. Ogni tema ridefinisce le STESSE variabili con colori suoi.
+ * Il servizio Tema scrive sul tag <html> l'attributo data-tema="verde":
+ * da quel momento valgono i colori di quel blocco, in tutta la pagina,
+ * senza toccare una sola classe nei componenti.
+ */
+@import 'tailwindcss';
+
+/* Il tema di partenza: "Cucina calda", crema e terracotta */
+@theme {
+    --color-sfondo: #fdf8f0;
+    --color-superficie: #ffffff;
+    --color-testo: #3b2a20;
+    --color-tenue: #7c6a5c;
+    --color-bordo: #eadfd2;
+    --color-accento: #c2410c;
+    --color-accento-forte: #9a3412;
+    --color-su-accento: #ffffff;
+    --color-secondario: #65a30d;
+    --color-barra: #c2410c;
+    --color-su-barra: #ffffff;
+    --color-errore: #b91c1c;
+    --color-errore-sfondo: #fee2e2;
+}
+
+/* "Fresco e verde": bianco e basilico */
+:root[data-tema='verde'] {
+    --color-sfondo: #f8faf8;
+    --color-superficie: #ffffff;
+    --color-testo: #1f2937;
+    --color-tenue: #6b7280;
+    --color-bordo: #d9e7dc;
+    --color-accento: #15803d;
+    --color-accento-forte: #166534;
+    --color-su-accento: #ffffff;
+    --color-secondario: #dc2626;
+    --color-barra: #ffffff;
+    --color-su-barra: #15803d;
+    --color-errore: #b91c1c;
+    --color-errore-sfondo: #fee2e2;
+}
+
+/* "Minimal": grigi e un solo accento */
+:root[data-tema='minimal'] {
+    --color-sfondo: #f9fafb;
+    --color-superficie: #ffffff;
+    --color-testo: #111827;
+    --color-tenue: #6b7280;
+    --color-bordo: #e5e7eb;
+    --color-accento: #ea580c;
+    --color-accento-forte: #c2410c;
+    --color-su-accento: #ffffff;
+    --color-secondario: #374151;
+    --color-barra: #111827;
+    --color-su-barra: #ffffff;
+    --color-errore: #b91c1c;
+    --color-errore-sfondo: #fee2e2;
+}
+
+/* "Scuro": quasi nero e ambra */
+:root[data-tema='scuro'] {
+    /* dice al browser di disegnare scuri anche i menu e le caselle native */
+    color-scheme: dark;
+    --color-sfondo: #18181b;
+    --color-superficie: #27272a;
+    --color-testo: #f4f4f5;
+    --color-tenue: #a1a1aa;
+    --color-bordo: #3f3f46;
+    --color-accento: #f59e0b;
+    --color-accento-forte: #fbbf24;
+    --color-su-accento: #18181b;
+    --color-secondario: #a3e635;
+    --color-barra: #09090b;
+    --color-su-barra: #f59e0b;
+    --color-errore: #f87171;
+    --color-errore-sfondo: #450a0a;
+}
+
+/*
+ * I PEZZI CHE SI RIPETONO. Una casella di testo ha sempre le stesse sei
+ * classi: invece di ricopiarle in ogni form, le raccogliamo qui con @apply
+ * sotto un nome solo (class="campo"). Se cambia lo stile, cambia una riga.
+ */
+@layer components {
+    .campo {
+        @apply w-full rounded-lg border border-bordo bg-superficie px-3 py-2 text-testo;
+    }
+
+    .campo:disabled {
+        @apply opacity-50;
+    }
+
+    .etichetta {
+        @apply mb-1 block text-sm font-semibold;
+    }
+
+    .bottone {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accento px-4 py-2
+            font-semibold text-su-accento hover:bg-accento-forte disabled:opacity-50;
+    }
+
+    .bottone-chiaro {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-bordo
+            bg-superficie px-4 py-2 font-semibold text-testo hover:border-accento disabled:opacity-50;
+    }
+
+    .riquadro-errore {
+        @apply rounded-lg bg-errore-sfondo p-4 text-errore;
+    }
+}

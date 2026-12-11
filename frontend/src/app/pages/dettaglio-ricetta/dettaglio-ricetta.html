@@ -1,0 +1,83 @@
+<a routerLink="/ricette" class="mb-4 inline-flex items-center gap-1 text-accento hover:underline">
+    <app-icona nome="indietro" class="size-4" />
+    Torna alle ricette
+</a>
+
+@if (caricamento()) {
+    <div class="flex justify-center py-20">
+        <div
+            class="size-10 animate-spin rounded-full border-4 border-accento border-t-transparent"
+        ></div>
+    </div>
+} @else if (errore()) {
+    <div class="riquadro-errore">{{ errore() }}</div>
+} @else if (ricetta(); as r) {
+    <!-- sul telefono una colonna, da tablet in su foto e testo affiancati -->
+    <article class="grid gap-8 md:grid-cols-2">
+        <div>
+            @if (r.immagine; as immagine) {
+                <img
+                    [src]="immagine"
+                    [alt]="r.titolo"
+                    class="w-full rounded-xl object-cover shadow"
+                />
+            } @else {
+                <div
+                    class="flex aspect-[3/2] w-full items-center justify-center rounded-xl bg-superficie text-tenue"
+                >
+                    <app-icona nome="foto" class="size-16" />
+                </div>
+            }
+        </div>
+
+        <div>
+            <span class="font-semibold text-accento">{{ r.categoria.nome }}</span>
+            <h1 class="mt-1 font-serif text-4xl font-bold">{{ r.titolo }}</h1>
+            <p class="mt-2 text-sm text-tenue">
+                di <strong>{{ r.autore }}</strong> · {{ r.data | date: 'd MMMM y' }}
+            </p>
+
+            <div class="mt-4 flex gap-6">
+                <span class="flex items-center gap-2">
+                    <app-icona nome="orologio" class="size-5 text-accento" />
+                    {{ r.minuti }} minuti
+                </span>
+                <span class="flex items-center gap-2">
+                    <app-icona nome="fiamma" class="size-5 text-accento" />
+                    {{ r.difficolta }}
+                </span>
+            </div>
+
+            @if (tua()) {
+                <div class="mt-6 flex gap-2">
+                    <a [routerLink]="['/ricette', r.id, 'modifica']" class="bottone">
+                        <app-icona nome="matita" class="size-5" />
+                        Modifica
+                    </a>
+                    <button (click)="elimina(r)" class="bottone-chiaro text-errore">
+                        <app-icona nome="cestino" class="size-5" />
+                        Elimina
+                    </button>
+                </div>
+            }
+
+            <h2 class="mt-8 mb-2 font-serif text-2xl font-bold">Ingredienti</h2>
+            <ul class="rounded-xl border border-bordo bg-superficie">
+                @for (i of r.ingredienti; track $index) {
+                    <li
+                        class="flex justify-between gap-4 border-b border-bordo px-4 py-2 last:border-b-0"
+                    >
+                        <span>{{ i.nome }}</span>
+                        <span class="text-tenue">{{ quantitaInTesto(i) }}</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </article>
+
+    <section class="mt-8">
+        <h2 class="mb-2 font-serif text-2xl font-bold">Procedimento</h2>
+        <!-- whitespace-pre-line: gli "a capo" scritti dall'autore restano a capo -->
+        <p class="leading-relaxed whitespace-pre-line">{{ r.procedimento }}</p>
+    </section>
+}

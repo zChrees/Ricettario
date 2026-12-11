@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+
+# Node (le dipendenze si riscaricano con npm ci)
+node_modules/
+
+# I SEGRETI: password MySQL e chiave dei token. Su git c'e' solo il modello,
+# backend/segreti_esempio.py
+backend/segreti.py
+# scritto da crea_database.py con le password dentro
+backend/crea_database.sql
+
+# il database SQLite di prova (con MySQL i dati stanno nel server)
+backend/ricettario.db

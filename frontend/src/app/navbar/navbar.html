@@ -1,0 +1,50 @@
+<nav class="bg-barra text-su-barra shadow">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 p-4">
+        <a routerLink="/ricette" class="font-serif text-2xl font-bold">Ricettario</a>
+
+        <div class="flex flex-wrap items-center gap-4">
+            <a
+                routerLink="/ricette"
+                routerLinkActive="underline"
+                [routerLinkActiveOptions]="{ exact: true }"
+            >
+                Ricette
+            </a>
+
+            @if (autenticazione.entrato()) {
+                <a
+                    routerLink="/ricette/nuova"
+                    routerLinkActive="underline"
+                    class="flex items-center gap-1"
+                >
+                    <app-icona nome="piu" class="size-5" />
+                    Nuova ricetta
+                </a>
+                <span class="flex items-center gap-1">
+                    <app-icona nome="utente" class="size-5" />
+                    {{ autenticazione.username() }}
+                </span>
+                <button (click)="esci()" class="underline">Esci</button>
+            } @else {
+                <a routerLink="/login" routerLinkActive="underline">Accedi</a>
+                <a routerLink="/registrati" routerLinkActive="underline">Registrati</a>
+            }
+
+            <!-- il menu dei temi: change scatta quando si sceglie un'altra voce -->
+            <label class="flex items-center gap-2 text-sm">
+                Tema
+                <select
+                    #sceltaTema
+                    (change)="tema.scegli(sceltaTema.value)"
+                    class="rounded border border-bordo bg-superficie px-2 py-1 text-testo"
+                >
+                    @for (t of temi; track t.id) {
+                        <option [value]="t.id" [selected]="t.id === tema.attuale()">
+                            {{ t.nome }}
+                        </option>
+                    }
+                </select>
+            </label>
+        </div>
+    </div>
+</nav>
