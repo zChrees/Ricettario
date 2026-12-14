@@ -1,0 +1,41 @@
+<!-- mouseleave: il mouse esce dalle stelle, l'anteprima sparisce -->
+<div class="inline-flex" (mouseleave)="anteprima.set(null)">
+    @for (i of posizioni; track i) {
+        <!--
+            OGNI STELLA SONO DUE STELLE, UNA SOPRA L'ALTRA:
+            sotto quella vuota (solo il contorno), sopra quella piena, dentro
+            un riquadro largo 0%, 50% o 100% che taglia via il resto
+            (overflow-hidden). Cosi' si disegna anche la mezza stella.
+        -->
+        <span class="relative" [class]="misura()">
+            <app-icona nome="stella" class="size-full text-tenue" />
+            <span
+                class="absolute inset-y-0 left-0 overflow-hidden"
+                [style.width.%]="riempimento(i)"
+            >
+                <!-- la stella piena e' larga quanto una stella intera: e' il
+                     riquadro intorno a mostrarne solo un pezzo -->
+                <app-icona nome="stella" [piena]="true" class="text-stella" [class]="misura()" />
+            </span>
+
+            @if (modificabile()) {
+                <!-- due bottoni invisibili sopra la stella: la meta' sinistra
+                     vale mezzo punto, la destra il punto intero -->
+                <button
+                    type="button"
+                    class="absolute inset-y-0 left-0 w-1/2 cursor-pointer"
+                    [title]="i + 0.5"
+                    (mouseenter)="anteprima.set(i + 0.5)"
+                    (click)="scelto.emit(i + 0.5)"
+                ></button>
+                <button
+                    type="button"
+                    class="absolute inset-y-0 right-0 w-1/2 cursor-pointer"
+                    [title]="i + 1"
+                    (mouseenter)="anteprima.set(i + 1)"
+                    (click)="scelto.emit(i + 1)"
+                ></button>
+            }
+        </span>
+    }
+</div>

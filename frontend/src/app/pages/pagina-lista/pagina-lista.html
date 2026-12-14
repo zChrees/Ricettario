@@ -1,0 +1,35 @@
+@if (testi(); as t) {
+    <h1 class="flex items-center gap-2 font-serif text-3xl font-bold">
+        <app-icona [nome]="t.icona" [piena]="true" class="size-8 text-accento" />
+        {{ t.titolo }}
+    </h1>
+    <p class="mb-6 mt-1 text-tenue">{{ t.descrizione }}</p>
+
+    <!-- ATTESA, ERRORE O RISULTATI, come nella lista delle ricette -->
+    @if (caricamento()) {
+        <div class="flex justify-center py-20">
+            <div
+                class="size-10 animate-spin rounded-full border-4 border-accento border-t-transparent"
+            ></div>
+        </div>
+    } @else if (errore()) {
+        <div class="riquadro-errore">
+            {{ errore() }}
+            <button (click)="riprova()" class="ml-2 underline">Riprova</button>
+        </div>
+    } @else {
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            @for (r of visibili(); track r.id) {
+                <app-card-ricetta [ricetta]="r" />
+            } @empty {
+                <p class="text-tenue">
+                    Questa lista è ancora vuota.
+                    <a routerLink="/ricette" class="text-accento underline">Cerca una ricetta</a>
+                    e salvala con il bottone sulla foto.
+                </p>
+            }
+        </div>
+    }
+} @else {
+    <div class="riquadro-errore">Questa lista non esiste.</div>
+}

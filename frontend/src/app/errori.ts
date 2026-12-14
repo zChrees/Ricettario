@@ -22,6 +22,10 @@ export function messaggioErrore(err: unknown): string {
     if (err.status === 401) {
         return 'Devi fare il login.';
     }
+    // il 403 di FastAPI (che scrive "detail", non "errore"): non hai il permesso
+    if (err.status === 403) {
+        return 'Non hai il permesso di farlo.';
+    }
     if (err.status === 404) {
         return 'Non trovato.';
     }

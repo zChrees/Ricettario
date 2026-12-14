@@ -1,0 +1,28 @@
+<form [formRoot]="modulo" class="mt-3 flex flex-col gap-2 rounded-lg bg-sfondo p-3">
+    <!-- l'id cambia con la recensione: nella pagina ci possono essere piu'
+         card, e due caselle con lo stesso id confonderebbero le etichette.
+         attr.for: "for" e' un attributo dell'HTML, come "d" nell'SVG -->
+    <label [attr.for]="'motivo-' + recensioneId()" class="etichetta">
+        Perché la segnali all'amministratore?
+    </label>
+    <textarea
+        [id]="'motivo-' + recensioneId()"
+        [formField]="modulo.motivo"
+        rows="2"
+        placeholder="Per esempio: non parla della ricetta"
+        class="campo"
+    ></textarea>
+    <app-messaggi-errore [stato]="modulo.motivo()" />
+
+    @if (errore()) {
+        <p class="riquadro-errore">{{ errore() }}</p>
+    }
+
+    <div class="flex gap-2">
+        <button type="submit" [disabled]="modulo().submitting()" class="bottone">
+            Invia la segnalazione
+        </button>
+        <!-- type="button": dentro un form un bottone senza type farebbe l'invio -->
+        <button type="button" (click)="annullata.emit()" class="bottone-chiaro">Annulla</button>
+    </div>
+</form>

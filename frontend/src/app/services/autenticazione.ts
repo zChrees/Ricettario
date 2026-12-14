@@ -19,10 +19,14 @@ export class Autenticazione {
     // JSON.parse('null') da' null: il caso "nessuno e' entrato" funziona da solo
     sessione = signal<Sessione | null>(JSON.parse(localStorage.getItem('sessione') ?? 'null'));
 
-    // Le tre cose che servono ai componenti, calcolate dalla sessione
+    // Le cose che servono ai componenti, calcolate dalla sessione
     entrato = computed(() => this.sessione() !== null);
     username = computed(() => this.sessione()?.username ?? null);
     token = computed(() => this.sessione()?.token ?? null);
+    // Solo per l'interfaccia (il link e la guard della pagina admin): chi
+    // cambia il ruolo nel localStorage vede la pagina, ma i dati no, perche'
+    // FastAPI e Flask il ruolo lo leggono dal database
+    amministratore = computed(() => this.sessione()?.ruolo === 'amministratore');
 
     constructor() {
         effect(() => {

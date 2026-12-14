@@ -15,6 +15,7 @@ Si avvia con:   uv run python app.py
 """
 import math
 from collections.abc import Callable
+from datetime import datetime
 from functools import wraps
 
 from flask import Flask, Response, jsonify, request
@@ -23,7 +24,8 @@ from flask_cors import CORS
 from autenticazione import crea_token, id_utente_dal_token, token_dall_intestazione
 from impostazioni import (ORIGINE_ANGULAR, PASSWORD_FLASK, UTENTE_FLASK,
                           indirizzo_database)
-from models import DIFFICOLTA, UNITA, Categoria, Ingrediente, Ricetta, Utente, db
+from models import (DIFFICOLTA, IN_ATTESA, LISTE, RESPINTA, UNITA, Categoria,
+                    Ingrediente, Recensione, Ricetta, RicettaSalvata, Utente, db)
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = indirizzo_database(UTENTE_FLASK,
@@ -115,6 +117,26 @@ def login_richiesto(funzione: Callable) -> Callable:
         return funzione(utente, *args, **kwargs)
 
     return rotta_protetta
+
+
+def solo_amministratori(funzione: Callable) -> Callable:
+    """Il DECORATORE delle rotte dell'amministratore.
+
+    Non ricontrolla il token: si appoggia a login_richiesto, che lo fa gia'.
+    E' la stessa catena delle dipendenze di FastAPI (solo_amministratori
+    dipende da utente_corrente): prima "chi sei?" (401), poi "puoi?" (403).
+
+    Il ruolo si legge dal database (l'utente arriva da li'), non dal token."""
+    @wraps(funzione)
+    def rotta_per_amministratori(utente: Utente, *args, **kwargs) -> tuple[Response, int]:
+        if utente.ruolo != "amministratore":
+            # 403 e non 401: chi sei lo sappiamo, ma non puoi
+            return jsonify({"errore": "Solo l'amministratore può farlo"}), 403
+        return funzione(utente, *args, **kwargs)
+
+    # login_richiesto(...) e' lo stesso che scrivere @login_richiesto sopra
+    # rotta_per_amministratori: la avvolge, e chi non e' entrato si ferma prima
+    return login_richiesto(rotta_per_amministratori)
 
 
 def corpo_json() -> dict | None:
@@ -342,6 +364,135 @@ def ricetta_dell_utente(ricetta_id: int, utente: Utente) -> Ricetta | None:
 
 
 # ==================================================================
+# LE RECENSIONI
+# ==================================================================
+def leggi_dati_recensione(dati: dict) -> dict:
+    """Dal JSON arrivato prende SOLO voto e testo, come leggi_dati_ricetta().
+
+    La ricetta arriva dall'indirizzo e l'autore dal token: non dal JSON."""
+    return {
+        "voto": numero_oppure_none(dati.get("voto")),
+        "testo": testo_pulito(dati.get("testo")),
+    }
+
+
+def controlla_dati_recensione(campi: dict) -> str | None:
+    """Torna il messaggio d'errore, oppure None se va tutto bene."""
+    voto = campi["voto"]
+    if voto is None or not 0.5 <= voto <= 5:
+        return "Il voto deve essere un numero da 0,5 a 5"
+    # MEZZE STELLE: 4.5 * 2 = 9.0, un intero; 4.3 * 2 = 8.6, no.
+    # is_integer() dice se un float non ha niente dopo la virgola
+    if not (voto * 2).is_integer():
+        return "Il voto va a mezze stelle: 3, 3,5, 4..."
+    if not 3 <= len(campi["testo"]) <= 1000:
+        return "Il testo deve avere da 3 a 1000 caratteri"
+    return None
+
+
+def cerca_recensione(ricetta: Ricetta, utente: Utente) -> Recensione | None:
+    """La recensione di quell'utente su quella ricetta, oppure None."""
+    domanda = db.select(Recensione).where(Recensione.ricetta_id == ricetta.id,
+                                          Recensione.utente_id == utente.id)
+    return db.session.scalars(domanda).first()
+
+
+def controlla_permesso_di_recensire(ricetta: Ricetta, utente: Utente) -> str | None:
+    """Torna il messaggio d'errore se l'utente NON puo' recensire quella
+    ricetta, oppure None se puo'. Sono le regole 1 e 2 di PROGETTO.md."""
+    if ricetta.utente_id == utente.id:
+        return "Non puoi recensire una tua ricetta"
+    if cerca_recensione(ricetta, utente) is not None:
+        return "Hai già recensito questa ricetta"
+    return None
+
+
+def crea_recensione(campi: dict, ricetta: Ricetta, utente: Utente) -> Recensione:
+    """Scrive una recensione nuova nel database e la restituisce."""
+    recensione = Recensione(voto=campi["voto"], testo=campi["testo"],
+                            ricetta_id=ricetta.id, utente_id=utente.id)
+    db.session.add(recensione)
+    db.session.commit()
+    return recensione
+
+
+def recensione_dell_utente(recensione_id: int, utente: Utente) -> Recensione | None:
+    """La recensione, se esiste E se l'ha scritta quell'utente. Altrimenti None.
+
+    E' la stessa idea di ricetta_dell_utente(): a chi non e' l'autore si
+    risponde 404, come se non esistesse."""
+    recensione = db.session.get(Recensione, recensione_id)
+    if recensione is None:
+        return None
+    if recensione.utente_id != utente.id:
+        return None
+    return recensione
+
+
+# ==================================================================
+# LE SEGNALAZIONI
+# ==================================================================
+def controlla_permesso_di_segnalare(recensione: Recensione,
+                                    utente: Utente) -> str | None:
+    """Torna il messaggio d'errore se l'utente NON puo' segnalare quella
+    recensione, oppure None se puo'. E' la regola 4 di PROGETTO.md."""
+    # la recensione non sa di chi e' la ricetta: si cerca la ricetta
+    ricetta = db.session.get(Ricetta, recensione.ricetta_id)
+    if ricetta.utente_id != utente.id:
+        return "Puoi segnalare solo le recensioni delle tue ricette"
+    if recensione.stato_segnalazione == IN_ATTESA:
+        return "Hai già segnalato questa recensione"
+    if recensione.stato_segnalazione == RESPINTA:
+        return "L'amministratore ha già respinto la segnalazione di questa recensione"
+    return None
+
+
+def controlla_motivo(motivo: str) -> str | None:
+    """Torna il messaggio d'errore, oppure None se va tutto bene."""
+    if not 5 <= len(motivo) <= 300:
+        return "Il motivo deve avere da 5 a 300 caratteri"
+    return None
+
+
+def segnala_recensione(recensione: Recensione, motivo: str) -> None:
+    """Riempie le tre colonne della segnalazione: ora la vede l'amministratore."""
+    recensione.stato_segnalazione = IN_ATTESA
+    recensione.motivo_segnalazione = motivo
+    recensione.data_segnalazione = datetime.now()
+    db.session.commit()
+
+
+def recensione_segnalata(recensione_id: int) -> Recensione | None:
+    """La recensione, se esiste E se e' segnalata in attesa. Altrimenti None.
+
+    L'amministratore decide solo sulle segnalazioni in attesa (regola 8):
+    non elimina recensioni qualsiasi, e non decide due volte."""
+    recensione = db.session.get(Recensione, recensione_id)
+    if recensione is None:
+        return None
+    if recensione.stato_segnalazione != IN_ATTESA:
+        return None
+    return recensione
+
+
+# ==================================================================
+# LE LISTE (preferiti e desideri)
+# ==================================================================
+def cerca_salvataggio(lista: str, ricetta_id: int,
+                      utente: Utente) -> RicettaSalvata | None:
+    """La riga che dice "questa ricetta sta in questa lista di questo
+    utente", oppure None se non ce l'ha messa.
+
+    Si cerca per tutte e tre le colonne del vincolo unico: con la lista
+    diversa e' un'altra riga (le due liste sono indipendenti, regola 7)."""
+    domanda = db.select(RicettaSalvata).where(
+        RicettaSalvata.utente_id == utente.id,
+        RicettaSalvata.ricetta_id == ricetta_id,
+        RicettaSalvata.lista == lista)
+    return db.session.scalars(domanda).first()
+
+
+# ==================================================================
 # LE API — registrazione e login (aperte a tutti)
 # ==================================================================
 @app.route("/api/register", methods=["POST"])
@@ -447,9 +598,157 @@ def api_elimina_ricetta(utente: Utente, ricetta_id: int) -> tuple[Response, int]
     if ricetta is None:
         return jsonify({"errore": "Ricetta non trovata"}), 404
 
+    # con la ricetta se ne vanno anche ingredienti, recensioni e salvataggi
+    # nelle liste: e' il cascade delle relationship in models.py
     db.session.delete(ricetta)
     db.session.commit()
     return jsonify({"eliminata": ricetta_id}), 200
+
+
+# ==================================================================
+# LE API — le recensioni (solo per chi e' entrato)
+# Le recensioni non si modificano (regola 3): niente PUT.
+# ==================================================================
+@app.route("/api/ricette/<int:ricetta_id>/recensioni", methods=["POST"])
+@login_richiesto
+def api_nuova_recensione(utente: Utente, ricetta_id: int) -> tuple[Response, int]:
+    # qui la ricetta puo' essere di chiunque: si cerca e basta
+    ricetta = db.session.get(Ricetta, ricetta_id)
+    if ricetta is None:
+        return jsonify({"errore": "Ricetta non trovata"}), 404
+
+    errore = controlla_permesso_di_recensire(ricetta, utente)
+    if errore is not None:
+        return jsonify({"errore": errore}), 400
+
+    dati = corpo_json()
+    if dati is None:
+        return jsonify({"errore": "Serve un corpo JSON"}), 400
+
+    campi = leggi_dati_recensione(dati)
+    errore = controlla_dati_recensione(campi)
+    if errore is not None:
+        return jsonify({"errore": errore}), 400
+
+    recensione = crea_recensione(campi, ricetta, utente)
+    return jsonify({"id": recensione.id}), 201
+
+
+@app.route("/api/recensioni/<int:recensione_id>", methods=["DELETE"])
+@login_richiesto
+def api_elimina_recensione(utente: Utente, recensione_id: int) -> tuple[Response, int]:
+    recensione = recensione_dell_utente(recensione_id, utente)
+    if recensione is None:
+        return jsonify({"errore": "Recensione non trovata"}), 404
+
+    db.session.delete(recensione)
+    db.session.commit()
+    return jsonify({"eliminata": recensione_id}), 200
+
+
+@app.route("/api/recensioni/<int:recensione_id>/segnala", methods=["POST"])
+@login_richiesto
+def api_segnala_recensione(utente: Utente, recensione_id: int) -> tuple[Response, int]:
+    # le recensioni sono pubbliche: qui un 404 vuol dire solo "non c'e'"
+    recensione = db.session.get(Recensione, recensione_id)
+    if recensione is None:
+        return jsonify({"errore": "Recensione non trovata"}), 404
+
+    errore = controlla_permesso_di_segnalare(recensione, utente)
+    if errore is not None:
+        return jsonify({"errore": errore}), 400
+
+    dati = corpo_json()
+    if dati is None:
+        return jsonify({"errore": "Serve un corpo JSON"}), 400
+
+    # dal JSON solo il motivo: la recensione sta nell'indirizzo, chi segnala
+    # nel token, lo stato e la data li decide il server
+    motivo = testo_pulito(dati.get("motivo"))
+    errore = controlla_motivo(motivo)
+    if errore is not None:
+        return jsonify({"errore": errore}), 400
+
+    segnala_recensione(recensione, motivo)
+    return jsonify({"segnalata": recensione_id}), 200
+
+
+# ==================================================================
+# LE API — l'amministratore
+# @solo_amministratori: 401 a chi non e' entrato, 403 a chi non e'
+# l'amministratore. Le segnalazioni da leggere le da' FastAPI.
+# ==================================================================
+@app.route("/api/admin/recensioni/<int:recensione_id>", methods=["DELETE"])
+@solo_amministratori
+def api_admin_elimina_recensione(utente: Utente,
+                                 recensione_id: int) -> tuple[Response, int]:
+    recensione = recensione_segnalata(recensione_id)
+    if recensione is None:
+        return jsonify({"errore": "Segnalazione non trovata"}), 404
+
+    # l'amministratore da' ragione all'autore della ricetta: la recensione se
+    # ne va, e con lei la media della ricetta cambia da sola
+    db.session.delete(recensione)
+    db.session.commit()
+    return jsonify({"eliminata": recensione_id}), 200
+
+
+@app.route("/api/admin/recensioni/<int:recensione_id>/respingi", methods=["POST"])
+@solo_amministratori
+def api_admin_respingi_segnalazione(utente: Utente,
+                                    recensione_id: int) -> tuple[Response, int]:
+    recensione = recensione_segnalata(recensione_id)
+    if recensione is None:
+        return jsonify({"errore": "Segnalazione non trovata"}), 404
+
+    # la recensione resta; lo stato "respinta" impedisce di segnalarla di
+    # nuovo (regola 4). Il motivo resta scritto, per memoria
+    recensione.stato_segnalazione = RESPINTA
+    db.session.commit()
+    return jsonify({"respinta": recensione_id}), 200
+
+
+# ==================================================================
+# LE API — le liste (solo per chi e' entrato)
+# La lista arriva dall'indirizzo come testo qualsiasi: /api/liste/pippo/3
+# e' una richiesta valida per Flask, quindi il nome si controlla a mano.
+# Una lista che non esiste e' un 404, come una ricetta che non esiste.
+# Nessun corpo JSON: tutto quello che serve sta nell'indirizzo e nel token.
+# ==================================================================
+@app.route("/api/liste/<lista>/<int:ricetta_id>", methods=["POST"])
+@login_richiesto
+def api_aggiungi_alla_lista(utente: Utente, lista: str,
+                            ricetta_id: int) -> tuple[Response, int]:
+    if lista not in LISTE:
+        return jsonify({"errore": "Lista non trovata"}), 404
+    # qualunque ricetta, anche una propria: si salva quello che si vuole
+    if db.session.get(Ricetta, ricetta_id) is None:
+        return jsonify({"errore": "Ricetta non trovata"}), 404
+    if cerca_salvataggio(lista, ricetta_id, utente) is not None:
+        return jsonify({"errore": f"La ricetta è già nei {lista}"}), 400
+
+    salvataggio = RicettaSalvata(utente_id=utente.id, ricetta_id=ricetta_id,
+                                 lista=lista)
+    db.session.add(salvataggio)
+    db.session.commit()
+    return jsonify({"lista": lista, "ricetta_id": ricetta_id}), 201
+
+
+@app.route("/api/liste/<lista>/<int:ricetta_id>", methods=["DELETE"])
+@login_richiesto
+def api_togli_dalla_lista(utente: Utente, lista: str,
+                          ricetta_id: int) -> tuple[Response, int]:
+    if lista not in LISTE:
+        return jsonify({"errore": "Lista non trovata"}), 404
+    # si cerca solo nelle liste di chi e' entrato: quelle degli altri, per
+    # lui, non esistono
+    salvataggio = cerca_salvataggio(lista, ricetta_id, utente)
+    if salvataggio is None:
+        return jsonify({"errore": f"La ricetta non è nei {lista}"}), 404
+
+    db.session.delete(salvataggio)
+    db.session.commit()
+    return jsonify({"lista": lista, "tolta": ricetta_id}), 200
 
 
 # si avvia con: uv run python app.py

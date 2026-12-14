@@ -20,6 +20,33 @@
                     <app-icona nome="piu" class="size-5" />
                     Nuova ricetta
                 </a>
+                <a
+                    routerLink="/liste/preferiti"
+                    routerLinkActive="underline"
+                    class="flex items-center gap-1"
+                >
+                    <app-icona nome="cuore" class="size-5" />
+                    Preferiti
+                </a>
+                <a
+                    routerLink="/liste/desideri"
+                    routerLinkActive="underline"
+                    class="flex items-center gap-1"
+                >
+                    <app-icona nome="segnalibro" class="size-5" />
+                    Desideri
+                </a>
+                <!-- solo l'amministratore vede il link alle segnalazioni -->
+                @if (autenticazione.amministratore()) {
+                    <a
+                        routerLink="/admin"
+                        routerLinkActive="underline"
+                        class="flex items-center gap-1"
+                    >
+                        <app-icona nome="bandiera" class="size-5" />
+                        Segnalazioni
+                    </a>
+                }
                 <span class="flex items-center gap-1">
                     <app-icona nome="utente" class="size-5" />
                     {{ autenticazione.username() }}

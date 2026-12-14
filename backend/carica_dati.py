@@ -12,8 +12,11 @@ Gli utenti di prova (password uguale per tutti: password123):
     mario, anna            utenti normali
     amministratore         l'amministratore
 """
+from datetime import datetime
+
 from app import app
-from models import Categoria, Ingrediente, Ricetta, Utente, db
+from models import (IN_ATTESA, RESPINTA, Categoria, Ingrediente, Recensione,
+                    Ricetta, RicettaSalvata, Utente, db)
 
 PASSWORD_DI_PROVA = "password123"
 
@@ -159,6 +162,48 @@ RICETTE = [
     },
 ]
 
+# Le recensioni di prova: (titolo della ricetta, autore, voto, testo).
+# Nessuno recensisce una sua ricetta (regola 2): le ricette di mario le
+# recensiscono anna e l'amministratore, quelle di anna le recensisce mario.
+# Bruschette e pollo restano senza recensioni, per vedere anche quel caso.
+RECENSIONI = [
+    ("Spaghetti alla carbonara", "anna", 4.5,
+     "Cremosa al punto giusto. Io aggiungo un tuorlo in più."),
+    ("Spaghetti alla carbonara", "amministratore", 5,
+     "La carbonara come deve essere: niente panna!"),
+    ("Tiramisù", "anna", 3.5,
+     "Buono, ma per me troppo dolce: la prossima volta meno zucchero."),
+    ("Pasta con le sarde", "mario", 5,
+     "Come quella di mia nonna. Lunga da fare, ma ne vale la pena."),
+    ("Caponata", "mario", 4,
+     "Ancora più buona il giorno dopo, fredda."),
+    ("Pasta con le sarde", "amministratore", 1,
+     "Non la provo nemmeno: le sarde non mi piacciono."),
+]
+
+# Le segnalazioni di prova: (titolo della ricetta, autore della recensione,
+# stato, motivo). Le fa anna, che e' l'autrice di sarde e caponata (regola 4):
+# una in attesa, da decidere nella pagina admin, e una gia' respinta, che non
+# si puo' segnalare di nuovo.
+SEGNALAZIONI = [
+    ("Pasta con le sarde", "amministratore", IN_ATTESA,
+     "Ha dato 1 stella senza provarla: non parla della ricetta."),
+    ("Caponata", "mario", RESPINTA,
+     "Ha messo 4 stelle senza dire cosa non va."),
+]
+
+# Le ricette salvate nelle liste: (titolo della ricetta, utente, lista).
+# Il tiramisù sta in tutte e due le liste di anna: sono indipendenti
+# (regola 7). mario ha i desideri vuoti e l'amministratore non ha niente,
+# per vedere anche le liste vuote.
+SALVATAGGI = [
+    ("Spaghetti alla carbonara", "anna", "preferiti"),
+    ("Tiramisù", "anna", "preferiti"),
+    ("Tiramisù", "anna", "desideri"),
+    ("Bruschette al pomodoro", "anna", "desideri"),
+    ("Caponata", "mario", "preferiti"),
+]
+
 
 def svuota_e_ricrea_tabelle() -> None:
     """Cancella tutte le tabelle e le ricrea vuote, leggendo models.py."""
@@ -193,8 +238,10 @@ def crea_ingredienti(tuple_ingredienti: list[tuple]) -> list[Ingrediente]:
 
 
 def carica_ricette(categorie: dict[str, Categoria],
-                   utenti: dict[str, Utente]) -> None:
-    """Scrive le ricette, collegandole a categoria, autore e ingredienti."""
+                   utenti: dict[str, Utente]) -> dict[str, Ricetta]:
+    """Scrive le ricette, collegandole a categoria, autore e ingredienti.
+    Restituisce un dizionario titolo -> Ricetta, per le recensioni."""
+    ricette = {}
     for dati in RICETTE:
         ricetta = Ricetta(
             titolo=dati["titolo"],
@@ -209,6 +256,39 @@ def carica_ricette(categorie: dict[str, Categoria],
             ingredienti=crea_ingredienti(dati["ingredienti"]),
         )
         db.session.add(ricetta)
+        ricette[dati["titolo"]] = ricetta
+    return ricette
+
+
+def carica_recensioni(ricette: dict[str, Ricetta],
+                      utenti: dict[str, Utente]) -> None:
+    """Scrive le recensioni, collegandole a ricetta e autore."""
+    for titolo, username, voto, testo in RECENSIONI:
+        # anche qui gli oggetti collegati, non gli id: Recensione non ha la
+        # scorciatoia "ricetta", quindi la recensione si aggiunge alla lista
+        # ricetta.recensioni (la relationship del cascade)
+        recensione = Recensione(voto=voto, testo=testo, autore=utenti[username])
+        ricette[titolo].recensioni.append(recensione)
+
+
+def carica_salvataggi(ricette: dict[str, Ricetta],
+                      utenti: dict[str, Utente]) -> None:
+    """Mette le ricette nelle liste, come carica_recensioni(): la riga si
+    aggiunge a ricetta.salvataggi, e gli id li mette SQLAlchemy."""
+    for titolo, username, lista in SALVATAGGI:
+        salvataggio = RicettaSalvata(lista=lista, utente=utenti[username])
+        ricette[titolo].salvataggi.append(salvataggio)
+
+
+def carica_segnalazioni(ricette: dict[str, Ricetta]) -> None:
+    """Segna le recensioni di SEGNALAZIONI. La recensione si trova fra quelle
+    della sua ricetta, dal nome dell'autore (una sola per autore: regola 1)."""
+    for titolo, username, stato, motivo in SEGNALAZIONI:
+        recensione = next(r for r in ricette[titolo].recensioni
+                          if r.autore.username == username)
+        recensione.stato_segnalazione = stato
+        recensione.motivo_segnalazione = motivo
+        recensione.data_segnalazione = datetime.now()
 
 
 def main() -> None:
@@ -216,11 +296,15 @@ def main() -> None:
         svuota_e_ricrea_tabelle()
         categorie = carica_categorie()
         utenti = carica_utenti()
-        carica_ricette(categorie, utenti)
+        ricette = carica_ricette(categorie, utenti)
+        carica_recensioni(ricette, utenti)
+        carica_salvataggi(ricette, utenti)
+        carica_segnalazioni(ricette)
         # un commit solo alla fine: o entra tutto, o non entra niente
         db.session.commit()
         print(f"Caricati: {len(CATEGORIE)} categorie, {len(UTENTI)} utenti, "
-              f"{len(RICETTE)} ricette.")
+              f"{len(RICETTE)} ricette, {len(RECENSIONI)} recensioni "
+              f"({len(SEGNALAZIONI)} segnalate), {len(SALVATAGGI)} ricette salvate.")
 
 
 if __name__ == "__main__":

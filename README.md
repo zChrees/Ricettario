@@ -53,7 +53,7 @@ uv run python crea_database.py
 uv run python carica_dati.py
 ```
 
-L'ultimo comando deve stampare `Caricati: 5 categorie, 3 utenti, 6 ricette.`
+L'ultimo comando deve stampare `Caricati: 5 categorie, 3 utenti, 6 ricette, 6 recensioni (2 segnalate), 5 ricette salvate.`
 
 ### 3. Il frontend (Angular)
 

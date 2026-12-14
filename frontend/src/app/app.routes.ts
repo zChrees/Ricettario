@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { loginRichiesto } from './guards/login-richiesto';
+import { soloAmministratori } from './guards/solo-amministratori';
 import { DettaglioRicetta } from './pages/dettaglio-ricetta/dettaglio-ricetta';
 import { FormRicetta } from './pages/form-ricetta/form-ricetta';
 import { ListaRicette } from './pages/lista-ricette/lista-ricette';
@@ -26,8 +27,24 @@ export const routes: Routes = [
         title: 'Modifica ricetta',
         canActivate: [loginRichiesto],
     },
+    // le liste: protette dal login e lazy, come la 404. Il :lista arriva
+    // alla pagina come input, e la pagina controlla che esista
+    {
+        path: 'liste/:lista',
+        title: 'Le tue liste',
+        canActivate: [loginRichiesto],
+        loadComponent: () => import('./pages/pagina-lista/pagina-lista').then((m) => m.PaginaLista),
+    },
     { path: 'login', component: Login, title: 'Accedi' },
     { path: 'registrati', component: Registrazione, title: 'Registrati' },
+    // la pagina dell'amministratore: lazy (la apre una persona sola) e con la
+    // sua guard, che lascia passare solo il ruolo "amministratore"
+    {
+        path: 'admin',
+        title: 'Segnalazioni',
+        canActivate: [soloAmministratori],
+        loadComponent: () => import('./pages/pagina-admin/pagina-admin').then((m) => m.PaginaAdmin),
+    },
     // la 404 per ultima e lazy: la vede quasi nessuno (giorno 6)
     {
         path: '**',

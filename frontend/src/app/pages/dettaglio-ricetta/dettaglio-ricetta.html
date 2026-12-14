@@ -37,6 +37,23 @@
                 di <strong>{{ r.autore }}</strong> · {{ r.data | date: 'd MMMM y' }}
             </p>
 
+            <!-- la media dei voti -->
+            <div class="mt-3 flex items-center gap-2">
+                @if (r.media_voti; as media) {
+                    <app-stelle [voto]="media" />
+                    <strong>{{ media | number: '1.1-1' }}</strong>
+                    <span class="text-sm text-tenue">
+                        @if (r.numero_recensioni === 1) {
+                            (1 recensione)
+                        } @else {
+                            ({{ r.numero_recensioni }} recensioni)
+                        }
+                    </span>
+                } @else {
+                    <span class="text-sm text-tenue">Ancora nessuna recensione</span>
+                }
+            </div>
+
             <div class="mt-4 flex gap-6">
                 <span class="flex items-center gap-2">
                     <app-icona nome="orologio" class="size-5 text-accento" />
@@ -46,6 +63,13 @@
                     <app-icona nome="fiamma" class="size-5 text-accento" />
                     {{ r.difficolta }}
                 </span>
+            </div>
+
+            <!-- le liste: gli stessi bottoni delle card, con la scritta.
+                 Chi non e' entrato non li vede (lo decide il bottone) -->
+            <div class="mt-4 flex flex-wrap gap-2">
+                <app-bottone-lista [ricettaId]="r.id" lista="preferiti" [conTesto]="true" />
+                <app-bottone-lista [ricettaId]="r.id" lista="desideri" [conTesto]="true" />
             </div>
 
             @if (tua()) {
@@ -79,5 +103,46 @@
         <h2 class="mb-2 font-serif text-2xl font-bold">Procedimento</h2>
         <!-- whitespace-pre-line: gli "a capo" scritti dall'autore restano a capo -->
         <p class="leading-relaxed whitespace-pre-line">{{ r.procedimento }}</p>
+    </section>
+
+    <section class="mt-10">
+        <h2 class="mb-4 font-serif text-2xl font-bold">Recensioni</h2>
+
+        @if (erroreRecensioni()) {
+            <p class="riquadro-errore mb-4">{{ erroreRecensioni() }}</p>
+        }
+
+        <!-- il form, oppure il perche' non c'e' -->
+        @if (puoiRecensire()) {
+            <!-- (pubblicata): l'output del form, la recensione e' salvata -->
+            <app-form-recensione
+                [ricettaId]="r.id"
+                (pubblicata)="aggiornaRecensioni()"
+                class="mb-6 block"
+            />
+        } @else if (!autenticazione.entrato()) {
+            <p class="mb-6 text-tenue">
+                <a routerLink="/login" class="text-accento underline">Accedi</a>
+                per scrivere una recensione.
+            </p>
+        } @else if (tua()) {
+            <p class="mb-6 text-tenue">È una tua ricetta: le recensioni le scrivono gli altri.</p>
+        }
+
+        <div class="flex flex-col gap-4">
+            @for (recensione of recensioni(); track recensione.id) {
+                <!-- solo l'autore della recensione puo' eliminarla (regola 3);
+                     solo l'autore della ricetta puo' segnalarla (regola 4) -->
+                <app-card-recensione
+                    [recensione]="recensione"
+                    [eliminabile]="recensione.autore === autenticazione.username()"
+                    [tuaRicetta]="tua()"
+                    (elimina)="eliminaRecensione(recensione)"
+                    (segnalata)="aggiornaRecensioni()"
+                />
+            } @empty {
+                <p class="text-tenue">Ancora nessuna recensione.</p>
+            }
+        </div>
     </section>
 }

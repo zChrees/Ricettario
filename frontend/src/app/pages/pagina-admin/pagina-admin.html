@@ -1,0 +1,65 @@
+<h1 class="flex items-center gap-2 font-serif text-3xl font-bold">
+    <app-icona nome="bandiera" class="size-8 text-accento" />
+    Le segnalazioni
+</h1>
+<p class="mb-6 mt-1 text-tenue">
+    Le recensioni che gli autori delle ricette ti hanno segnalato, dalla più vecchia.
+</p>
+
+@if (esito()) {
+    <p class="mb-4 rounded-lg border border-bordo bg-superficie p-3">{{ esito() }}</p>
+}
+@if (erroreDecisione()) {
+    <p class="riquadro-errore mb-4">{{ erroreDecisione() }}</p>
+}
+
+<!-- ATTESA, ERRORE O RISULTATI, come nelle altre pagine -->
+@if (amministrazione.caricamento()) {
+    <div class="flex justify-center py-20">
+        <div
+            class="size-10 animate-spin rounded-full border-4 border-accento border-t-transparent"
+        ></div>
+    </div>
+} @else if (amministrazione.errore()) {
+    <div class="riquadro-errore">
+        {{ amministrazione.errore() }}
+        <button (click)="amministrazione.carica()" class="ml-2 underline">Riprova</button>
+    </div>
+} @else {
+    <div class="flex flex-col gap-6">
+        @for (s of amministrazione.segnalazioni(); track s.recensione.id) {
+            <section class="rounded-xl border border-bordo bg-superficie p-4 shadow-sm">
+                <h2 class="font-serif text-xl font-bold">
+                    <a [routerLink]="['/ricette', s.ricetta_id]" class="hover:underline">
+                        {{ s.ricetta_titolo }}
+                    </a>
+                </h2>
+
+                <!-- il motivo, scritto dall'autore della ricetta -->
+                <p class="mt-2 text-sm">
+                    Segnalata da <strong>{{ s.segnalata_da }}</strong> il
+                    {{ s.data_segnalazione | date: 'd MMMM y, HH:mm' }}:
+                </p>
+                <blockquote class="mt-1 border-l-4 border-accento pl-3 italic">
+                    {{ s.motivo }}
+                </blockquote>
+
+                <!-- la recensione: la stessa card del dettaglio, senza bottoni -->
+                <app-card-recensione [recensione]="s.recensione" class="mt-4 block" />
+
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <button (click)="elimina(s)" class="bottone-chiaro text-errore">
+                        <app-icona nome="cestino" class="size-5" />
+                        Elimina la recensione
+                    </button>
+                    <button (click)="respingi(s)" class="bottone-chiaro">
+                        <app-icona nome="x" class="size-5" />
+                        Respingi la segnalazione
+                    </button>
+                </div>
+            </section>
+        } @empty {
+            <p class="text-tenue">Nessuna segnalazione da decidere.</p>
+        }
+    </div>
+}

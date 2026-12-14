@@ -5,9 +5,11 @@ import { API_LETTURE, API_SCRITTURE } from '../config';
 import { messaggioErrore } from '../errori';
 import {
     Categoria,
+    DatiRecensione,
     DatiRicetta,
     FILTRI_VUOTI,
     Filtri,
+    Recensione,
     RicettaCompleta,
     RicettaInBreve,
 } from '../models/ricetta';
@@ -100,5 +102,33 @@ export class Ricette {
     async elimina(id: number) {
         await firstValueFrom(this.http.delete(`${API_SCRITTURE}/ricette/${id}`));
         this.cerca(this.filtri());
+    }
+
+    // LE RECENSIONI. Come leggi(): Promise, cosi' il dettaglio le aspetta.
+    leggiRecensioni(ricettaId: number): Promise<Recensione[]> {
+        return firstValueFrom(
+            this.http.get<Recensione[]>(`${API_LETTURE}/ricette/${ricettaId}/recensioni`),
+        );
+    }
+
+    // Dopo una recensione nuova o eliminata la media sulle card cambia:
+    // per questo anche qui si rifa' la ricerca
+    async aggiungiRecensione(ricettaId: number, dati: DatiRecensione) {
+        await firstValueFrom(
+            this.http.post(`${API_SCRITTURE}/ricette/${ricettaId}/recensioni`, dati),
+        );
+        this.cerca(this.filtri());
+    }
+
+    async eliminaRecensione(id: number) {
+        await firstValueFrom(this.http.delete(`${API_SCRITTURE}/recensioni/${id}`));
+        this.cerca(this.filtri());
+    }
+
+    // La segnalazione non cambia la media: niente ricerca da rifare
+    async segnalaRecensione(id: number, motivo: string) {
+        await firstValueFrom(
+            this.http.post(`${API_SCRITTURE}/recensioni/${id}/segnala`, { motivo }),
+        );
     }
 }

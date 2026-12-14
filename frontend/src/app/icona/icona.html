@@ -1,7 +1,7 @@
 <!-- aria-hidden: per chi usa un lettore di schermo l'icona e' solo decorazione -->
 <svg
     xmlns="http://www.w3.org/2000/svg"
-    fill="none"
+    [attr.fill]="piena() ? 'currentColor' : 'none'"
     viewBox="0 0 24 24"
     stroke-width="1.5"
     stroke="currentColor"

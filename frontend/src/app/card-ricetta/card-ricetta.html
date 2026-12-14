@@ -1,34 +1,61 @@
-<!-- tutta la card e' un link al dettaglio: ['/ricette', 3] diventa /ricette/3 -->
-<a
-    [routerLink]="['/ricette', ricetta().id]"
-    class="block h-full overflow-hidden rounded-xl border border-bordo bg-superficie shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
->
-    @if (ricetta().immagine; as immagine) {
-        <img [src]="immagine" [alt]="ricetta().titolo" class="aspect-[3/2] w-full object-cover" />
-    } @else {
-        <!-- niente foto: un riquadro con un'icona, alto come le foto -->
-        <div class="flex aspect-[3/2] w-full items-center justify-center bg-sfondo text-tenue">
-            <app-icona nome="foto" class="size-12" />
-        </div>
-    }
+<!-- relative: il riquadro dei bottoni qui sotto si posiziona rispetto a questo div.
+     group: le classi group-hover dei figli scattano quando il mouse e' sulla card -->
+<div class="group relative h-full transition hover:-translate-y-0.5">
+    <!-- tutta la card e' un link al dettaglio: ['/ricette', 3] diventa /ricette/3 -->
+    <a
+        [routerLink]="['/ricette', ricetta().id]"
+        class="block h-full overflow-hidden rounded-xl border border-bordo bg-superficie shadow-sm group-hover:shadow-md"
+    >
+        @if (ricetta().immagine; as immagine) {
+            <img
+                [src]="immagine"
+                [alt]="ricetta().titolo"
+                class="aspect-[3/2] w-full object-cover"
+            />
+        } @else {
+            <!-- niente foto: un riquadro con un'icona, alto come le foto -->
+            <div class="flex aspect-[3/2] w-full items-center justify-center bg-sfondo text-tenue">
+                <app-icona nome="foto" class="size-12" />
+            </div>
+        }
 
-    <div class="p-4">
-        <span class="text-sm font-semibold text-accento">{{ ricetta().categoria.nome }}</span>
-        <h2 class="mt-1 font-serif text-xl font-bold">{{ ricetta().titolo }}</h2>
+        <div class="p-4">
+            <span class="text-sm font-semibold text-accento">{{ ricetta().categoria.nome }}</span>
+            <h2 class="mt-1 font-serif text-xl font-bold">{{ ricetta().titolo }}</h2>
 
-        <div class="mt-3 flex flex-wrap gap-4 text-sm text-tenue">
-            <span class="flex items-center gap-1">
-                <app-icona nome="orologio" class="size-4" />
-                {{ ricetta().minuti }} min
-            </span>
-            <span class="flex items-center gap-1">
-                <app-icona nome="fiamma" class="size-4" />
-                {{ ricetta().difficolta }}
-            </span>
-            <span class="flex items-center gap-1">
-                <app-icona nome="utente" class="size-4" />
-                {{ ricetta().autore }}
-            </span>
+            <!-- la media dei voti, calcolata da FastAPI -->
+            <div class="mt-2 flex items-center gap-2 text-sm">
+                @if (ricetta().media_voti; as media) {
+                    <app-stelle [voto]="media" />
+                    <span class="font-semibold">{{ media | number: '1.1-1' }}</span>
+                    <span class="text-tenue">({{ ricetta().numero_recensioni }})</span>
+                } @else {
+                    <span class="text-tenue">Nessuna recensione</span>
+                }
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-4 text-sm text-tenue">
+                <span class="flex items-center gap-1">
+                    <app-icona nome="orologio" class="size-4" />
+                    {{ ricetta().minuti }} min
+                </span>
+                <span class="flex items-center gap-1">
+                    <app-icona nome="fiamma" class="size-4" />
+                    {{ ricetta().difficolta }}
+                </span>
+                <span class="flex items-center gap-1">
+                    <app-icona nome="utente" class="size-4" />
+                    {{ ricetta().autore }}
+                </span>
+            </div>
         </div>
+    </a>
+
+    <!-- I bottoni delle liste, sopra la foto. Stanno FUORI dal link, apposta:
+     un bottone dentro un <a> non e' HTML valido, e il clic sul cuore aprirebbe
+     anche il dettaglio. absolute li appoggia sopra la card, in alto a destra -->
+    <div class="absolute right-3 top-3 flex gap-2">
+        <app-bottone-lista [ricettaId]="ricetta().id" lista="preferiti" />
+        <app-bottone-lista [ricettaId]="ricetta().id" lista="desideri" />
     </div>
-</a>
+</div>
