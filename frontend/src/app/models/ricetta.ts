@@ -24,9 +24,9 @@ export interface RicettaInBreve {
     immagine: string | null;
     categoria: Categoria;
     autore: string;
-    // con un decimale (4.8); null se non ha ancora recensioni
+    // con un decimale (4.8); null se non ha ancora voti
     media_voti: number | null;
-    numero_recensioni: number;
+    numero_voti: number;
 }
 
 // La ricetta completa: tutti i campi di RicettaInBreve, piu' i suoi.
@@ -50,34 +50,10 @@ export interface DatiRicetta {
     ingredienti: Ingrediente[];
 }
 
-// Una recensione, come arriva da FastAPI
-export interface Recensione {
-    id: number;
-    // da 0.5 a 5, a mezze stelle
-    voto: number;
-    testo: string;
-    data: string;
-    autore: string;
-    // null se nessuno l'ha segnalata; poi 'in attesa' o 'respinta'
-    segnalazione: string | null;
-}
-
-// Una segnalazione in attesa, come la vede l'amministratore: la recensione
-// intera, DENTRO, e in piu' ricetta, chi l'ha segnalata e perche'
-export interface Segnalazione {
-    recensione: Recensione;
-    ricetta_id: number;
-    ricetta_titolo: string;
-    segnalata_da: string;
-    motivo: string;
-    data_segnalazione: string;
-}
-
-// Quello che si MANDA a Flask per una recensione nuova: la ricetta sta
-// nell'indirizzo e l'autore nel token
-export interface DatiRecensione {
-    voto: number;
-    testo: string;
+// Il voto di chi e' entrato su una ricetta, come arriva da FastAPI
+// (GET /ricette/{id}/voto): da 0.5 a 5, a mezze stelle; null se non l'ha votata
+export interface IlTuoVoto {
+    stelle: number | null;
 }
 
 // I filtri della ricerca, cosi' come li tiene il form della lista.

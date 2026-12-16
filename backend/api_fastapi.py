@@ -22,9 +22,8 @@ from sqlalchemy.orm import Session
 
 from autenticazione import id_utente_dal_token, token_dall_intestazione
 from database import prendi_sessione
-from impostazioni import ORIGINE_ANGULAR
-from models import (IN_ATTESA, LISTE, Categoria, Ingrediente, Recensione,
-                    Ricetta, RicettaSalvata, Utente)
+from impostazioni import ORIGINI_ANGULAR
+from models import Categoria, Ingrediente, Preferito, Ricetta, Utente, Voto
 
 app = FastAPI(
     title="API del ricettario",
@@ -32,12 +31,13 @@ app = FastAPI(
     version="1.0",
 )
 
-# CORS: come in Flask, l'unico sito che puo' leggerci dal browser e' Angular.
-# Qui si leggono soltanto, quindi solo GET. "Authorization" serve perche'
-# Angular allega il token a ogni richiesta, anche a quelle verso di noi.
+# CORS: come in Flask, gli unici siti che possono leggerci dal browser sono
+# quelli di Angular. Qui si leggono soltanto, quindi solo GET.
+# "Authorization" serve perche' Angular allega il token anche alle richieste
+# verso di noi (le letture protette, come i preferiti).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ORIGINE_ANGULAR],
+    allow_origins=ORIGINI_ANGULAR,
     allow_methods=["GET"],
     allow_headers=["Authorization"],
 )
@@ -66,8 +66,8 @@ class RicettaInBreve(BaseModel):
     categoria: CategoriaInRisposta
     autore: str = Field(description="Lo username di chi l'ha scritta")
     media_voti: float | None = Field(
-        description="La media dei voti, con un decimale; null senza recensioni")
-    numero_recensioni: int
+        description="La media dei voti, con un decimale; null senza voti")
+    numero_voti: int
 
 
 class IngredienteInRisposta(BaseModel):
@@ -89,35 +89,10 @@ class RicettaCompleta(RicettaInBreve):
     data: datetime = Field(description="Quando e' stata scritta")
 
 
-class RecensioneInRisposta(BaseModel):
-    """Una recensione, come esce da /ricette/{id}/recensioni."""
-    id: int
-    voto: float = Field(description="Da 0.5 a 5, a mezze stelle")
-    testo: str
-    data: datetime
-    autore: str = Field(description="Lo username di chi l'ha scritta")
-    segnalazione: str | None = Field(
-        description="null se nessuno l'ha segnalata, poi 'in attesa' o 'respinta'. "
-                    "Il motivo no: lo vede solo l'amministratore")
-
-
-class SegnalazioneInRisposta(BaseModel):
-    """Una segnalazione in attesa, come la vede l'amministratore: la
-    recensione intera (lo stesso modello di sopra, messo DENTRO questo) e in
-    piu' di che ricetta e', chi l'ha segnalata e perche'."""
-    recensione: RecensioneInRisposta
-    ricetta_id: int
-    ricetta_titolo: str
-    segnalata_da: str = Field(description="Lo username dell'autore della ricetta")
-    motivo: str
-    data_segnalazione: datetime
-
-
-class LeTueListe(BaseModel):
-    """Cosa esce da /liste: solo gli id, divisi per lista. Bastano ad Angular
-    per sapere quali bottoni accendere, senza scaricare le ricette."""
-    preferiti: list[int] = Field(description="Gli id delle ricette nei preferiti")
-    desideri: list[int] = Field(description="Gli id delle ricette nei desideri")
+class IlTuoVoto(BaseModel):
+    """Cosa esce da /ricette/{id}/voto: il voto di chi e' entrato."""
+    stelle: float | None = Field(
+        description="Da 0.5 a 5, a mezze stelle; null se non l'hai votata")
 
 
 # ==================================================================
@@ -151,45 +126,36 @@ def utente_corrente(authorization: str | None = Header(None),
     return utente
 
 
-def solo_amministratori(utente: Utente = Depends(utente_corrente)) -> Utente:
-    """La CATENA della lezione: questa dipendenza dipende da utente_corrente.
-    Se non c'e' il login si ferma prima (401); se c'e' ma non e'
-    l'amministratore, si ferma qui (403)."""
-    if utente.ruolo != "amministratore":
-        raise HTTPException(status_code=403, detail="Solo per l'amministratore")
-    return utente
-
-
 # ==================================================================
 # LA MEDIA DEI VOTI, CALCOLATA DAL DATABASE
 # ==================================================================
 def ricette_con_i_voti() -> Select:
     """La domanda di partenza per leggere le ricette: ogni riga che esce e'
-    (ricetta, media dei voti, numero di recensioni).
+    (ricetta, media dei voti, numero di voti).
 
     In SQL sarebbe, piu' o meno:
 
-        SELECT ricette.*, voti.media, voti.numero
+        SELECT ricette.*, medie.media, medie.numero
         FROM ricette LEFT JOIN (
-            SELECT ricetta_id, AVG(voto) AS media, COUNT(id) AS numero
-            FROM recensioni GROUP BY ricetta_id
-        ) AS voti ON voti.ricetta_id = ricette.id
+            SELECT ricetta_id, AVG(stelle) AS media, COUNT(id) AS numero
+            FROM voti GROUP BY ricetta_id
+        ) AS medie ON medie.ricetta_id = ricette.id
 
-    La domanda di dentro (la SUBQUERY) raggruppa le recensioni per ricetta e
-    calcola media e conteggio: una riga per ogni ricetta recensita.
+    La domanda di dentro (la SUBQUERY) raggruppa i voti per ricetta e calcola
+    media e conteggio: una riga per ogni ricetta votata.
     Il LEFT JOIN (outerjoin) attacca quella riga alla sua ricetta, e tiene
-    ANCHE le ricette senza recensioni: per loro media e numero sono NULL.
+    ANCHE le ricette senza voti: per loro media e numero sono NULL.
     Con un join normale quelle ricette sparirebbero dalla ricerca.
 
     Si poteva fare in Python, con una query per ogni ricetta: con 50 ricette
     sarebbero 50 domande in piu' al database invece di nessuna."""
-    voti = (select(Recensione.ricetta_id,
-                   func.avg(Recensione.voto).label("media"),
-                   func.count(Recensione.id).label("numero"))
-            .group_by(Recensione.ricetta_id)
-            .subquery())
-    return (select(Ricetta, voti.c.media, voti.c.numero)
-            .outerjoin(voti, voti.c.ricetta_id == Ricetta.id))
+    medie = (select(Voto.ricetta_id,
+                    func.avg(Voto.stelle).label("media"),
+                    func.count(Voto.id).label("numero"))
+             .group_by(Voto.ricetta_id)
+             .subquery())
+    return (select(Ricetta, medie.c.media, medie.c.numero)
+            .outerjoin(medie, medie.c.ricetta_id == Ricetta.id))
 
 
 # ==================================================================
@@ -203,7 +169,7 @@ def categoria_in_risposta(categoria: Categoria) -> CategoriaInRisposta:
 def ricetta_in_breve(ricetta: Ricetta, media: float | None,
                      numero: int | None) -> RicettaInBreve:
     """media e numero sono le due colonne in piu' di ricette_con_i_voti():
-    per una ricetta senza recensioni arrivano tutti e due None."""
+    per una ricetta senza voti arrivano tutti e due None."""
     if media is not None:
         # 3.6666... diventa 3.7: piu' decimali non servono a nessuno
         media = round(media, 1)
@@ -220,7 +186,7 @@ def ricetta_in_breve(ricetta: Ricetta, media: float | None,
         categoria=categoria_in_risposta(ricetta.categoria),
         autore=ricetta.autore.username,
         media_voti=media,
-        numero_recensioni=numero,
+        numero_voti=numero,
     )
 
 
@@ -238,17 +204,6 @@ def ricetta_completa(ricetta: Ricetta, media: float | None,
                      for i in ricetta.ingredienti],
         procedimento=ricetta.procedimento,
         data=ricetta.data,
-    )
-
-
-def recensione_in_risposta(recensione: Recensione) -> RecensioneInRisposta:
-    return RecensioneInRisposta(
-        id=recensione.id,
-        voto=recensione.voto,
-        testo=recensione.testo,
-        data=recensione.data,
-        autore=recensione.autore.username,
-        segnalazione=recensione.stato_segnalazione,
     )
 
 
@@ -344,91 +299,42 @@ def leggi_ricetta(ricetta_id: int,
     return ricetta_completa(ricetta, media, numero)
 
 
-@app.get("/ricette/{ricetta_id}/recensioni",
-         response_model=list[RecensioneInRisposta],
-         summary="Le recensioni di una ricetta, dalla piu' recente")
-def recensioni_della_ricetta(
-        ricetta_id: int,
-        sessione: Session = Depends(prendi_sessione)) -> list[RecensioneInRisposta]:
-    # una ricetta che non esiste e' un 404, non una lista vuota: "nessuna
-    # recensione" e "nessuna ricetta" sono due cose diverse
-    if sessione.get(Ricetta, ricetta_id) is None:
-        raise HTTPException(status_code=404, detail="Ricetta non trovata")
-
-    domanda = (select(Recensione)
-               .where(Recensione.ricetta_id == ricetta_id)
-               .order_by(Recensione.data.desc(), Recensione.id.desc()))
-    return [recensione_in_risposta(r) for r in sessione.scalars(domanda).all()]
-
-
 # ==================================================================
 # LE API — solo per chi e' entrato
 # Depends(utente_corrente) nella firma: senza un token valido la rotta non
-# parte e la risposta e' 401. E ognuno legge solo le SUE liste: l'utente
-# arriva dal token, non dall'indirizzo, quindi non si puo' chiedere la
-# lista di un altro.
+# parte e la risposta e' 401. E ognuno legge solo i SUOI preferiti: l'utente
+# arriva dal token, non dall'indirizzo, quindi non si possono chiedere i
+# preferiti di un altro.
 # ==================================================================
-@app.get("/liste", response_model=LeTueListe,
-         summary="Gli id delle ricette nelle tue liste")
-def le_tue_liste(utente: Utente = Depends(utente_corrente),
-                 sessione: Session = Depends(prendi_sessione)) -> LeTueListe:
-    domanda = (select(RicettaSalvata.lista, RicettaSalvata.ricetta_id)
-               .where(RicettaSalvata.utente_id == utente.id)
-               .order_by(RicettaSalvata.id))
-    # si parte con tutte le liste vuote, cosi' una lista senza ricette esce
-    # come [] e non manca: {"preferiti": [], "desideri": []}
-    liste = {nome: [] for nome in LISTE}
-    for lista, ricetta_id in sessione.execute(domanda).all():
-        liste[lista].append(ricetta_id)
-    # ** apre il dizionario: e' come scrivere preferiti=..., desideri=...
-    return LeTueListe(**liste)
-
-
-@app.get("/liste/{lista}", response_model=list[RicettaInBreve],
-         summary="Le ricette di una tua lista, dall'ultima salvata")
-def ricette_della_lista(
-        # Literal anche qui: /liste/pippo e' un 422 senza scrivere un if.
-        # Sono le stesse parole di LISTE in models.py
-        lista: Literal["preferiti", "desideri"],
+@app.get("/preferiti", response_model=list[RicettaInBreve],
+         summary="Le ricette nei tuoi preferiti, dall'ultima salvata")
+def i_tuoi_preferiti(
         utente: Utente = Depends(utente_corrente),
         sessione: Session = Depends(prendi_sessione)) -> list[RicettaInBreve]:
     # La stessa domanda della ricerca (con la media dei voti), con in piu' un
-    # JOIN normale (non LEFT) con ricette_salvate: restano solo le ricette che
-    # hanno una riga in quella lista di quell'utente
+    # JOIN normale (non LEFT) con preferiti: restano solo le ricette che
+    # hanno una riga nei preferiti di quell'utente
     domanda = (ricette_con_i_voti()
-               .join(RicettaSalvata, RicettaSalvata.ricetta_id == Ricetta.id)
-               .where(RicettaSalvata.utente_id == utente.id,
-                      RicettaSalvata.lista == lista)
-               .order_by(RicettaSalvata.data.desc(), RicettaSalvata.id.desc()))
+               .join(Preferito, Preferito.ricetta_id == Ricetta.id)
+               .where(Preferito.utente_id == utente.id)
+               .order_by(Preferito.data.desc(), Preferito.id.desc()))
     righe = sessione.execute(domanda).all()
     return [ricetta_in_breve(ricetta, media, numero)
             for ricetta, media, numero in righe]
 
 
-# ==================================================================
-# LE API — solo per l'amministratore
-# ==================================================================
-@app.get("/admin/segnalazioni", response_model=list[SegnalazioneInRisposta],
-         summary="Le segnalazioni in attesa, dalla piu' vecchia")
-def segnalazioni_in_attesa(
-        amministratore: Utente = Depends(solo_amministratori),
-        sessione: Session = Depends(prendi_sessione)) -> list[SegnalazioneInRisposta]:
-    # amministratore non si usa nella rotta: sta nella firma solo perche'
-    # la dipendenza faccia il suo controllo (401 o 403) prima di partire.
-    #
-    # Ogni riga e' (recensione, ricetta): il JOIN attacca a ogni recensione
-    # la sua ricetta, che serve per il titolo e per sapere chi ha segnalato
-    # (l'autore della ricetta, regola 4).
-    # Dalla piu' vecchia: chi aspetta da piu' tempo passa per primo
-    domanda = (select(Recensione, Ricetta)
-               .join(Ricetta, Ricetta.id == Recensione.ricetta_id)
-               .where(Recensione.stato_segnalazione == IN_ATTESA)
-               .order_by(Recensione.data_segnalazione, Recensione.id))
-    return [SegnalazioneInRisposta(
-                recensione=recensione_in_risposta(recensione),
-                ricetta_id=ricetta.id,
-                ricetta_titolo=ricetta.titolo,
-                segnalata_da=ricetta.autore.username,
-                motivo=recensione.motivo_segnalazione,
-                data_segnalazione=recensione.data_segnalazione)
-            for recensione, ricetta in sessione.execute(domanda).all()]
+@app.get("/ricette/{ricetta_id}/voto", response_model=IlTuoVoto,
+         summary="Il tuo voto su una ricetta")
+def il_tuo_voto(ricetta_id: int,
+                utente: Utente = Depends(utente_corrente),
+                sessione: Session = Depends(prendi_sessione)) -> IlTuoVoto:
+    # una ricetta che non esiste e' un 404, non "non l'hai votata": sono due
+    # cose diverse
+    if sessione.get(Ricetta, ricetta_id) is None:
+        raise HTTPException(status_code=404, detail="Ricetta non trovata")
+
+    # select(Voto.stelle): una colonna sola, quindi scalars(); first() da'
+    # il numero, oppure None se la riga non c'e'
+    domanda = select(Voto.stelle).where(Voto.ricetta_id == ricetta_id,
+                                        Voto.utente_id == utente.id)
+    return IlTuoVoto(stelle=sessione.scalars(domanda).first())

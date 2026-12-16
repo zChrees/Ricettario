@@ -1,11 +1,8 @@
 import { Routes } from '@angular/router';
 import { loginRichiesto } from './guards/login-richiesto';
-import { soloAmministratori } from './guards/solo-amministratori';
 import { DettaglioRicetta } from './pages/dettaglio-ricetta/dettaglio-ricetta';
 import { FormRicetta } from './pages/form-ricetta/form-ricetta';
 import { ListaRicette } from './pages/lista-ricette/lista-ricette';
-import { Login } from './pages/login/login';
-import { Registrazione } from './pages/registrazione/registrazione';
 
 // La tabella del centralino (giorno 6). Il router la legge dall'alto e si
 // ferma alla prima rotta che va bene.
@@ -13,13 +10,15 @@ export const routes: Routes = [
     { path: '', redirectTo: 'ricette', pathMatch: 'full' },
     { path: 'ricette', component: ListaRicette, title: 'Ricettario' },
     // 'ricette/nuova' PRIMA di 'ricette/:id': dopo, "nuova" verrebbe preso
-    // per un id (giorno 8). canActivate: la guard che chiede il login
+    // per un id (giorno 8). canActivate: le guard da superare prima di
+    // entrare (giorno 9)
     {
         path: 'ricette/nuova',
         component: FormRicetta,
         title: 'Nuova ricetta',
         canActivate: [loginRichiesto],
     },
+    // il dettaglio resta libero: guardare si puo' sempre
     { path: 'ricette/:id', component: DettaglioRicetta, title: 'Ricetta' },
     {
         path: 'ricette/:id/modifica',
@@ -27,25 +26,27 @@ export const routes: Routes = [
         title: 'Modifica ricetta',
         canActivate: [loginRichiesto],
     },
-    // le liste: protette dal login e lazy, come la 404. Il :lista arriva
-    // alla pagina come input, e la pagina controlla che esista
+    // le pagine qui sotto sono lazy (giorno 6): chi cerca e legge le ricette
+    // non le scarica
     {
-        path: 'liste/:lista',
-        title: 'Le tue liste',
+        path: 'preferiti',
+        title: 'I tuoi preferiti',
         canActivate: [loginRichiesto],
-        loadComponent: () => import('./pages/pagina-lista/pagina-lista').then((m) => m.PaginaLista),
+        loadComponent: () =>
+            import('./pages/pagina-preferiti/pagina-preferiti').then((m) => m.PaginaPreferiti),
     },
-    { path: 'login', component: Login, title: 'Accedi' },
-    { path: 'registrati', component: Registrazione, title: 'Registrati' },
-    // la pagina dell'amministratore: lazy (la apre una persona sola) e con la
-    // sua guard, che lascia passare solo il ruolo "amministratore"
     {
-        path: 'admin',
-        title: 'Segnalazioni',
-        canActivate: [soloAmministratori],
-        loadComponent: () => import('./pages/pagina-admin/pagina-admin').then((m) => m.PaginaAdmin),
+        path: 'login',
+        title: 'Accedi',
+        loadComponent: () => import('./pages/login/login').then((m) => m.Login),
     },
-    // la 404 per ultima e lazy: la vede quasi nessuno (giorno 6)
+    {
+        path: 'registrati',
+        title: 'Registrati',
+        loadComponent: () =>
+            import('./pages/registrazione/registrazione').then((m) => m.Registrazione),
+    },
+    // la 404 per ultima: se no vince lei su tutte (giorno 6)
     {
         path: '**',
         title: 'Pagina non trovata',

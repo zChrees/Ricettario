@@ -1,0 +1,7 @@
+# Per Apache (giorno 9). Con F5 su /ricettario/ricette/3 Apache cerca un file
+# che non esiste e risponderebbe 404: quell'indirizzo esiste solo per il router
+# di Angular. Queste righe dicono: "se il file non esiste, rispondi con
+# index.html", e poi il router mostra la pagina giusta.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.html [L]

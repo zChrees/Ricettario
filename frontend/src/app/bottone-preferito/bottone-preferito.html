@@ -6,22 +6,22 @@
             type="button"
             (click)="cambia()"
             [disabled]="occupato()"
-            [title]="salvata() ? testi().togli : testi().aggiungi"
+            [title]="scritta()"
             class="bottone-chiaro"
         >
-            <app-icona [nome]="testi().icona" [piena]="salvata()" class="size-5 text-accento" />
-            {{ salvata() ? testi().togli : testi().aggiungi }}
+            <app-icona nome="cuore" [piena]="salvata()" class="size-5 text-accento" />
+            {{ scritta() }}
         </button>
     } @else {
         <button
             type="button"
             (click)="cambia()"
             [disabled]="occupato()"
-            [title]="salvata() ? testi().togli : testi().aggiungi"
-            [attr.aria-label]="salvata() ? testi().togli : testi().aggiungi"
+            [title]="scritta()"
+            [attr.aria-label]="scritta()"
             class="rounded-full bg-superficie/90 p-2 text-accento shadow transition hover:scale-110"
         >
-            <app-icona [nome]="testi().icona" [piena]="salvata()" class="block size-5" />
+            <app-icona nome="cuore" [piena]="salvata()" class="block size-5" />
         </button>
     }
 }

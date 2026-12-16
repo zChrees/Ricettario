@@ -38,8 +38,11 @@ UTENTE_FASTAPI = "ricettario_fastapi"
 # Dopo quante ore un token scade e bisogna rifare il login
 ORE_VALIDITA_TOKEN = 8
 
-# L'unico sito che puo' chiamare le API dal browser (CORS): Angular in locale
-ORIGINE_ANGULAR = "http://localhost:4200"
+# I siti che possono chiamare le API dal browser (CORS): Angular con ng serve
+# e Angular dopo la build, servito da Apache di XAMPP (giorno 9: "l'origine
+# cambia"). L'origine e' protocollo + nome + porta, senza il percorso: per
+# http://localhost/ricettario/ e' http://localhost
+ORIGINI_ANGULAR = ["http://localhost:4200", "http://localhost"]
 
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
 

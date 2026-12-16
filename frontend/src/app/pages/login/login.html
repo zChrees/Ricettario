@@ -1,16 +1,11 @@
 <div class="mx-auto max-w-sm rounded-xl border border-bordo bg-superficie p-6 shadow-sm">
-    <h1 class="mb-4 font-serif text-3xl font-bold">Accedi</h1>
+    <h1 class="mb-4 font-titoli text-3xl font-extrabold">Accedi</h1>
 
     <form [formRoot]="modulo" class="flex flex-col gap-4">
         <div>
-            <label for="username" class="etichetta">Username</label>
-            <input
-                id="username"
-                [formField]="modulo.username"
-                autocomplete="username"
-                class="campo"
-            />
-            <app-messaggi-errore [stato]="modulo.username()" />
+            <label for="utente" class="etichetta">Username o email</label>
+            <input id="utente" [formField]="modulo.utente" autocomplete="username" class="campo" />
+            <app-messaggi-errore [stato]="modulo.utente()" />
         </div>
 
         <div>

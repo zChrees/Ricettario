@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { messaggioErrore } from '../../errori';
@@ -14,13 +14,19 @@ export class Login {
     private autenticazione = inject(Autenticazione);
     private router = inject(Router);
 
+    // La pagina da cui la guard ci ha mandato qui: /login?ritorno=%2Fpreferiti.
+    // Arriva da sola come input, come l'id al giorno 6 (merito di
+    // withComponentInputBinding). Se si apre il login dalla navbar non c'e'
+    ritorno = input<string>();
+
     errore = signal('');
-    dati = signal({ username: '', password: '' });
+    // utente: lo username oppure l'email, come preferisce chi entra
+    dati = signal({ utente: '', password: '' });
 
     modulo = form(
         this.dati,
         (campo) => {
-            required(campo.username, { message: 'Scrivi lo username' });
+            required(campo.utente, { message: "Scrivi lo username o l'email" });
             required(campo.password, { message: 'Scrivi la password' });
         },
         {
@@ -28,11 +34,14 @@ export class Login {
                 action: async () => {
                     this.errore.set('');
                     try {
-                        await this.autenticazione.entra(this.dati().username, this.dati().password);
-                        this.router.navigate(['/ricette']);
+                        await this.autenticazione.entra(this.dati().utente, this.dati().password);
+                        // navigateByUrl: ritorno e' un indirizzo intero, gia'
+                        // scritto ("/ricette/3/modifica"), non una lista di pezzi
+                        this.router.navigateByUrl(this.ritorno() ?? '/ricette');
                     } catch (err) {
                         // con password sbagliata Flask risponde 401 e
-                        // "Username o password errati": arriva qui
+                        // "Username, email o password errati" (lo stesso
+                        // messaggio in tutti i casi, per non dire troppo)
                         this.errore.set(messaggioErrore(err));
                     }
                 },

@@ -1,8 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { Autenticazione } from '../services/autenticazione';
-import { TEMI, TemaScelto } from '../services/tema';
 import { Icona } from '../icona/icona';
+import { Autenticazione } from '../services/autenticazione';
 
 @Component({
     selector: 'app-navbar',
@@ -11,12 +10,24 @@ import { Icona } from '../icona/icona';
 })
 export class Navbar {
     autenticazione = inject(Autenticazione);
-    tema = inject(TemaScelto);
     private router = inject(Router);
 
-    temi = TEMI;
+    // il menu del profilo: aperto o chiuso. Un signal e un @if, come il
+    // carrello che si apre e si chiude
+    menuAperto = signal(false);
 
+    apriChiudi() {
+        this.menuAperto.update((aperto) => !aperto);
+    }
+
+    chiudi() {
+        this.menuAperto.set(false);
+    }
+
+    // la slide "La navbar cambia" del giorno 9: si butta via il token e si
+    // torna alla lista
     esci() {
+        this.chiudi();
         this.autenticazione.esci();
         this.router.navigate(['/ricette']);
     }

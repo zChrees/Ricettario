@@ -1,0 +1,29 @@
+<div class="rounded-xl border border-bordo bg-superficie p-4 shadow-sm">
+    <div class="flex flex-wrap items-center gap-3">
+        <!-- ?? 0: senza voto le stelle sono tutte vuote. Mentre aspetta Flask
+             non sono modificabili (i bottoni sopra le stelle spariscono) -->
+        <app-stelle
+            [voto]="stelle() ?? 0"
+            [modificabile]="!occupato()"
+            [grande]="true"
+            (scelto)="vota($event)"
+        />
+        @if (stelle(); as s) {
+            <span class="text-tenue">Il tuo voto: {{ s | number: '1.0-1' }} su 5</span>
+            <button
+                type="button"
+                (click)="togli()"
+                [disabled]="occupato()"
+                class="text-sm text-errore hover:underline"
+            >
+                Togli il voto
+            </button>
+        } @else {
+            <span class="text-tenue">Clicca sulle stelle per votare (anche a metà).</span>
+        }
+    </div>
+
+    @if (errore()) {
+        <p class="riquadro-errore mt-3">{{ errore() }}</p>
+    }
+</div>

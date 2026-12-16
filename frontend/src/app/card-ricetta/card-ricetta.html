@@ -1,4 +1,4 @@
-<!-- relative: il riquadro dei bottoni qui sotto si posiziona rispetto a questo div.
+<!-- relative: il riquadro del cuore qui sotto si posiziona rispetto a questo div.
      group: le classi group-hover dei figli scattano quando il mouse e' sulla card -->
 <div class="group relative h-full transition hover:-translate-y-0.5">
     <!-- tutta la card e' un link al dettaglio: ['/ricette', 3] diventa /ricette/3 -->
@@ -21,16 +21,16 @@
 
         <div class="p-4">
             <span class="text-sm font-semibold text-accento">{{ ricetta().categoria.nome }}</span>
-            <h2 class="mt-1 font-serif text-xl font-bold">{{ ricetta().titolo }}</h2>
+            <h2 class="mt-1 font-titoli text-xl font-extrabold">{{ ricetta().titolo }}</h2>
 
             <!-- la media dei voti, calcolata da FastAPI -->
             <div class="mt-2 flex items-center gap-2 text-sm">
                 @if (ricetta().media_voti; as media) {
                     <app-stelle [voto]="media" />
                     <span class="font-semibold">{{ media | number: '1.1-1' }}</span>
-                    <span class="text-tenue">({{ ricetta().numero_recensioni }})</span>
+                    <span class="text-tenue">({{ ricetta().numero_voti }})</span>
                 } @else {
-                    <span class="text-tenue">Nessuna recensione</span>
+                    <span class="text-tenue">Nessun voto</span>
                 }
             </div>
 
@@ -51,11 +51,10 @@
         </div>
     </a>
 
-    <!-- I bottoni delle liste, sopra la foto. Stanno FUORI dal link, apposta:
+    <!-- Il cuore dei preferiti, sopra la foto. Sta FUORI dal link, apposta:
      un bottone dentro un <a> non e' HTML valido, e il clic sul cuore aprirebbe
-     anche il dettaglio. absolute li appoggia sopra la card, in alto a destra -->
-    <div class="absolute right-3 top-3 flex gap-2">
-        <app-bottone-lista [ricettaId]="ricetta().id" lista="preferiti" />
-        <app-bottone-lista [ricettaId]="ricetta().id" lista="desideri" />
+     anche il dettaglio. absolute lo appoggia sopra la card, in alto a destra -->
+    <div class="absolute top-3 right-3">
+        <app-bottone-preferito [ricettaId]="ricetta().id" />
     </div>
 </div>

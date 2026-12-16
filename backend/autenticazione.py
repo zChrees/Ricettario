@@ -43,9 +43,7 @@ def id_utente_dal_token(token: str) -> int | None:
     """L'id dell'utente scritto nel token, oppure None se il token non vale.
 
     Non vale se e' scaduto, se la firma non torna (qualcuno l'ha toccato) o se
-    non e' proprio un token. Il ruolo NON lo leggiamo da qui: lo legge chi
-    chiama, dal database, cosi' un amministratore declassato smette subito di
-    esserlo, senza aspettare che il suo token scada."""
+    non e' proprio un token."""
     try:
         contenuto = jwt.decode(token, CHIAVE_SEGRETA, algorithms=[ALGORITMO])
     except jwt.InvalidTokenError:

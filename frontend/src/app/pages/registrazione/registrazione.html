@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-sm rounded-xl border border-bordo bg-superficie p-6 shadow-sm">
-    <h1 class="mb-4 font-serif text-3xl font-bold">Registrati</h1>
+    <h1 class="mb-4 font-titoli text-3xl font-extrabold">Registrati</h1>
 
     <form [formRoot]="modulo" class="flex flex-col gap-4">
         <div>
@@ -11,6 +11,18 @@
                 class="campo"
             />
             <app-messaggi-errore [stato]="modulo.username()" />
+        </div>
+
+        <div>
+            <label for="email" class="etichetta">Email</label>
+            <input
+                id="email"
+                type="email"
+                [formField]="modulo.email"
+                autocomplete="email"
+                class="campo"
+            />
+            <app-messaggi-errore [stato]="modulo.email()" />
         </div>
 
         <div>

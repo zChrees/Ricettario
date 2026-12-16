@@ -32,7 +32,7 @@
 
         <div>
             <span class="font-semibold text-accento">{{ r.categoria.nome }}</span>
-            <h1 class="mt-1 font-serif text-4xl font-bold">{{ r.titolo }}</h1>
+            <h1 class="mt-1 font-titoli text-4xl font-extrabold">{{ r.titolo }}</h1>
             <p class="mt-2 text-sm text-tenue">
                 di <strong>{{ r.autore }}</strong> · {{ r.data | date: 'd MMMM y' }}
             </p>
@@ -43,14 +43,14 @@
                     <app-stelle [voto]="media" />
                     <strong>{{ media | number: '1.1-1' }}</strong>
                     <span class="text-sm text-tenue">
-                        @if (r.numero_recensioni === 1) {
-                            (1 recensione)
+                        @if (r.numero_voti === 1) {
+                            (1 voto)
                         } @else {
-                            ({{ r.numero_recensioni }} recensioni)
+                            ({{ r.numero_voti }} voti)
                         }
                     </span>
                 } @else {
-                    <span class="text-sm text-tenue">Ancora nessuna recensione</span>
+                    <span class="text-sm text-tenue">Ancora nessun voto</span>
                 }
             </div>
 
@@ -65,11 +65,10 @@
                 </span>
             </div>
 
-            <!-- le liste: gli stessi bottoni delle card, con la scritta.
-                 Chi non e' entrato non li vede (lo decide il bottone) -->
-            <div class="mt-4 flex flex-wrap gap-2">
-                <app-bottone-lista [ricettaId]="r.id" lista="preferiti" [conTesto]="true" />
-                <app-bottone-lista [ricettaId]="r.id" lista="desideri" [conTesto]="true" />
+            <!-- il cuore: lo stesso bottone delle card, con la scritta.
+                 Chi non e' entrato non lo vede (lo decide il bottone) -->
+            <div class="mt-4">
+                <app-bottone-preferito [ricettaId]="r.id" [conTesto]="true" />
             </div>
 
             @if (tua()) {
@@ -85,7 +84,7 @@
                 </div>
             }
 
-            <h2 class="mt-8 mb-2 font-serif text-2xl font-bold">Ingredienti</h2>
+            <h2 class="mt-8 mb-2 font-titoli text-2xl font-extrabold">Ingredienti</h2>
             <ul class="rounded-xl border border-bordo bg-superficie">
                 @for (i of r.ingredienti; track $index) {
                     <li
@@ -100,49 +99,25 @@
     </article>
 
     <section class="mt-8">
-        <h2 class="mb-2 font-serif text-2xl font-bold">Procedimento</h2>
+        <h2 class="mb-2 font-titoli text-2xl font-extrabold">Procedimento</h2>
         <!-- whitespace-pre-line: gli "a capo" scritti dall'autore restano a capo -->
         <p class="leading-relaxed whitespace-pre-line">{{ r.procedimento }}</p>
     </section>
 
     <section class="mt-10">
-        <h2 class="mb-4 font-serif text-2xl font-bold">Recensioni</h2>
+        <h2 class="mb-4 font-titoli text-2xl font-extrabold">Il tuo voto</h2>
 
-        @if (erroreRecensioni()) {
-            <p class="riquadro-errore mb-4">{{ erroreRecensioni() }}</p>
-        }
-
-        <!-- il form, oppure il perche' non c'e' -->
-        @if (puoiRecensire()) {
-            <!-- (pubblicata): l'output del form, la recensione e' salvata -->
-            <app-form-recensione
-                [ricettaId]="r.id"
-                (pubblicata)="aggiornaRecensioni()"
-                class="mb-6 block"
-            />
+        <!-- le stelle da cliccare, oppure il perche' non ci sono -->
+        @if (puoiVotare()) {
+            <!-- (cambiato): l'output del componente, il voto e' salvato -->
+            <app-voto-ricetta [ricettaId]="r.id" (cambiato)="aggiornaMedia()" />
         } @else if (!autenticazione.entrato()) {
-            <p class="mb-6 text-tenue">
+            <p class="text-tenue">
                 <a routerLink="/login" class="text-accento underline">Accedi</a>
-                per scrivere una recensione.
+                per votare questa ricetta.
             </p>
-        } @else if (tua()) {
-            <p class="mb-6 text-tenue">È una tua ricetta: le recensioni le scrivono gli altri.</p>
+        } @else {
+            <p class="text-tenue">È una tua ricetta: la votano gli altri.</p>
         }
-
-        <div class="flex flex-col gap-4">
-            @for (recensione of recensioni(); track recensione.id) {
-                <!-- solo l'autore della recensione puo' eliminarla (regola 3);
-                     solo l'autore della ricetta puo' segnalarla (regola 4) -->
-                <app-card-recensione
-                    [recensione]="recensione"
-                    [eliminabile]="recensione.autore === autenticazione.username()"
-                    [tuaRicetta]="tua()"
-                    (elimina)="eliminaRecensione(recensione)"
-                    (segnalata)="aggiornaRecensioni()"
-                />
-            } @empty {
-                <p class="text-tenue">Ancora nessuna recensione.</p>
-            }
-        </div>
     </section>
 }

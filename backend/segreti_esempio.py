@@ -8,8 +8,8 @@ Su un PC nuovo:
      QUESTE password.
 
 segreti.py e' nel .gitignore: le password e la chiave non finiscono mai su
-GitHub. Chi conoscesse CHIAVE_SEGRETA potrebbe fabbricarsi un token da
-amministratore.
+GitHub. Chi conoscesse CHIAVE_SEGRETA potrebbe fabbricarsi il token di
+qualunque utente.
 """
 
 # Le password dei due utenti MySQL (crea_database.py le usa per crearli)

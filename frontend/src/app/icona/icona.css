@@ -1,6 +1,8 @@
 /* :host e' il tag <app-icona> stesso: di suo e' "inline" e non ha una
-   grandezza, cosi' la classe size-5 di chi lo usa ha effetto */
+   grandezza. "block" (e non inline-block): un elemento inline-block sta su
+   una riga di testo e si porta dietro lo spazio sotto la riga, cosi' il
+   bottone intorno verrebbe piu' alto che largo (il cuore non tondo) */
 :host {
-    display: inline-block;
+    display: block;
     flex-shrink: 0;
 }

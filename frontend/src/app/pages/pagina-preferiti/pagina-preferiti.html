@@ -1,0 +1,31 @@
+<h1 class="flex items-center gap-2 font-titoli text-3xl font-extrabold">
+    <app-icona nome="cuore" [piena]="true" class="size-8 text-accento" />
+    I tuoi preferiti
+</h1>
+<p class="mt-1 mb-6 text-tenue">Le ricette che ti sono piaciute di più.</p>
+
+<!-- ATTESA, ERRORE O RISULTATI, come nella lista delle ricette -->
+@if (preferiti.caricamento()) {
+    <div class="flex justify-center py-20">
+        <div
+            class="size-10 animate-spin rounded-full border-4 border-accento border-t-transparent"
+        ></div>
+    </div>
+} @else if (preferiti.errore()) {
+    <div class="riquadro-errore">
+        {{ preferiti.errore() }}
+        <button (click)="preferiti.carica()" class="ml-2 underline">Riprova</button>
+    </div>
+} @else {
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        @for (r of preferiti.elenco(); track r.id) {
+            <app-card-ricetta [ricetta]="r" />
+        } @empty {
+            <p class="text-tenue">
+                Non hai ancora preferiti.
+                <a routerLink="/ricette" class="text-accento underline">Cerca una ricetta</a>
+                e salvala con il cuore sulla foto.
+            </p>
+        }
+    </div>
+}

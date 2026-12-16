@@ -2,56 +2,16 @@
  * Gli stili di tutta l'app.
  *
  * I COLORI PER RUOLO. Nelle classi non si scrive mai un colore vero
- * (bg-orange-700), ma il suo ruolo: bg-accento, text-testo, bg-sfondo.
+ * (bg-orange-600), ma il suo ruolo: bg-accento, text-testo, bg-sfondo.
  * I ruoli sono definiti qui sotto in @theme: Tailwind crea da soli
  * bg-accento, text-accento, border-accento... e dietro ognuno c'e' una
- * variabile CSS (--color-accento).
- *
- * I TEMI. Ogni tema ridefinisce le STESSE variabili con colori suoi.
- * Il servizio Tema scrive sul tag <html> l'attributo data-tema="verde":
- * da quel momento valgono i colori di quel blocco, in tutta la pagina,
- * senza toccare una sola classe nei componenti.
+ * variabile CSS (--color-accento). Per cambiare un colore in tutto il sito
+ * basta cambiare una riga qui.
  */
 @import 'tailwindcss';
 
-/* Il tema di partenza: "Cucina calda", crema e terracotta */
+/* Il tema "Minimal": grigi e un solo accento, arancione */
 @theme {
-    --color-sfondo: #fdf8f0;
-    --color-superficie: #ffffff;
-    --color-testo: #3b2a20;
-    --color-tenue: #7c6a5c;
-    --color-bordo: #eadfd2;
-    --color-accento: #c2410c;
-    --color-accento-forte: #9a3412;
-    --color-su-accento: #ffffff;
-    --color-secondario: #65a30d;
-    --color-stella: #d97706;
-    --color-barra: #c2410c;
-    --color-su-barra: #ffffff;
-    --color-errore: #b91c1c;
-    --color-errore-sfondo: #fee2e2;
-}
-
-/* "Fresco e verde": bianco e basilico */
-:root[data-tema='verde'] {
-    --color-sfondo: #f8faf8;
-    --color-superficie: #ffffff;
-    --color-testo: #1f2937;
-    --color-tenue: #6b7280;
-    --color-bordo: #d9e7dc;
-    --color-accento: #15803d;
-    --color-accento-forte: #166534;
-    --color-su-accento: #ffffff;
-    --color-secondario: #dc2626;
-    --color-stella: #eab308;
-    --color-barra: #ffffff;
-    --color-su-barra: #15803d;
-    --color-errore: #b91c1c;
-    --color-errore-sfondo: #fee2e2;
-}
-
-/* "Minimal": grigi e un solo accento */
-:root[data-tema='minimal'] {
     --color-sfondo: #f9fafb;
     --color-superficie: #ffffff;
     --color-testo: #111827;
@@ -60,32 +20,18 @@
     --color-accento: #ea580c;
     --color-accento-forte: #c2410c;
     --color-su-accento: #ffffff;
-    --color-secondario: #374151;
     --color-stella: #f59e0b;
     --color-barra: #111827;
     --color-su-barra: #ffffff;
     --color-errore: #b91c1c;
     --color-errore-sfondo: #fee2e2;
-}
 
-/* "Scuro": quasi nero e ambra */
-:root[data-tema='scuro'] {
-    /* dice al browser di disegnare scuri anche i menu e le caselle native */
-    color-scheme: dark;
-    --color-sfondo: #18181b;
-    --color-superficie: #27272a;
-    --color-testo: #f4f4f5;
-    --color-tenue: #a1a1aa;
-    --color-bordo: #3f3f46;
-    --color-accento: #f59e0b;
-    --color-accento-forte: #fbbf24;
-    --color-su-accento: #18181b;
-    --color-secondario: #a3e635;
-    --color-stella: #fbbf24;
-    --color-barra: #09090b;
-    --color-su-barra: #f59e0b;
-    --color-errore: #f87171;
-    --color-errore-sfondo: #450a0a;
+    /* IL CARATTERE DEI TITOLI (logo compreso): Nunito, da Google Fonts (il
+       <link> e' in index.html). Anche questo e' un ruolo: Tailwind crea da
+       solo la classe font-titoli. Se Nunito non arriva (niente internet), si
+       usa il carattere senza grazie del sistema. Il testo normale resta
+       quello del sistema (font-sans, sul <body>) */
+    --font-titoli: 'Nunito', ui-sans-serif, system-ui, sans-serif;
 }
 
 /*

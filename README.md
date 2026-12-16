@@ -1,7 +1,7 @@
 # Ricettario
 
-Un ricettario web: chiunque cerca e legge le ricette; chi è registrato scrive le sue, e le modifica o le
-elimina. Progetto d'esame del corso Angular.
+Un ricettario web: chiunque cerca e legge le ricette; chi è registrato scrive le sue (e le modifica o le
+elimina), vota quelle degli altri con le stelle e salva le sue preferite. Progetto d'esame del corso Angular.
 
 Il backend è diviso in **due servizi** che non si parlano tra loro e usano lo stesso database:
 
@@ -12,6 +12,7 @@ Angular :4200 ──┤
                            │
                          MySQL   (oppure SQLite, cambiando una riga in backend/impostazioni.py)
 ```
+
 
 ---
 
@@ -53,7 +54,7 @@ uv run python crea_database.py
 uv run python carica_dati.py
 ```
 
-L'ultimo comando deve stampare `Caricati: 5 categorie, 3 utenti, 6 ricette, 6 recensioni (2 segnalate), 5 ricette salvate.`
+L'ultimo comando deve stampare `Caricati: 5 categorie, 3 utenti, 6 ricette, 6 voti, 3 preferiti.`
 
 ### 3. Il frontend (Angular)
 
@@ -75,8 +76,32 @@ cd ricettario\frontend; npx ng serve                                          # 
 
 Poi: http://localhost:4200 (il sito) e http://localhost:8000/docs (la documentazione delle letture).
 
-**Utenti di prova** (password `password123`): `mario`, `anna`, `amministratore`.
+**Utenti di prova** (password `password123`): `mario`, `anna`, `luca`; nel login va bene anche l'email
+(`mario@ricettario.it` e così via).
 Per ripartire da dati puliti: `uv run python carica_dati.py` nella cartella `backend` (cancella tutto).
+
+---
+
+## Il sito su Apache (XAMPP)
+
+Il frontend si può servire da Apache, senza Node: dopo la build è fatto solo di file statici. Flask e FastAPI
+restano accesi come sopra. In **PowerShell** (Git Bash trasformerebbe `/ricettario/` in un percorso di Windows),
+dalla cartella `frontend`:
+
+```powershell
+npx ng build --base-href /ricettario/
+mkdir C:\xampp\htdocs\ricettario
+Copy-Item dist\ricettario\browser\* C:\xampp\htdocs\ricettario -Recurse -Force
+```
+
+Poi Apache acceso dal pannello di XAMPP e http://localhost/ricettario.
+
+- Gli indirizzi delle API dopo la build sono in `src/environments/environment.ts` (con `ng serve` vale
+  `environment.development.ts`).
+- `public/.htaccess` finisce nella build da solo: con F5 su `/ricettario/ricette/3` Apache risponde con
+  `index.html` invece che con un 404.
+- Flask e FastAPI accettano le richieste del browser da `http://localhost:4200` e da `http://localhost`
+  (`ORIGINI_ANGULAR` in `backend/impostazioni.py`).
 
 ---
 

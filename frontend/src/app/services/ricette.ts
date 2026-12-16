@@ -5,11 +5,10 @@ import { API_LETTURE, API_SCRITTURE } from '../config';
 import { messaggioErrore } from '../errori';
 import {
     Categoria,
-    DatiRecensione,
     DatiRicetta,
     FILTRI_VUOTI,
     Filtri,
-    Recensione,
+    IlTuoVoto,
     RicettaCompleta,
     RicettaInBreve,
 } from '../models/ricetta';
@@ -104,31 +103,24 @@ export class Ricette {
         this.cerca(this.filtri());
     }
 
-    // LE RECENSIONI. Come leggi(): Promise, cosi' il dettaglio le aspetta.
-    leggiRecensioni(ricettaId: number): Promise<Recensione[]> {
-        return firstValueFrom(
-            this.http.get<Recensione[]>(`${API_LETTURE}/ricette/${ricettaId}/recensioni`),
-        );
+    // IL VOTO di chi e' entrato. Come leggi(): Promise, cosi' chi lo chiede
+    // lo aspetta con await. Senza login FastAPI risponde 401: va chiesto solo
+    // a chi e' entrato
+    leggiIlTuoVoto(ricettaId: number): Promise<IlTuoVoto> {
+        return firstValueFrom(this.http.get<IlTuoVoto>(`${API_LETTURE}/ricette/${ricettaId}/voto`));
     }
 
-    // Dopo una recensione nuova o eliminata la media sulle card cambia:
-    // per questo anche qui si rifa' la ricerca
-    async aggiungiRecensione(ricettaId: number, dati: DatiRecensione) {
+    // PUT: la prima volta il voto si crea, dopo si cambia. Con un voto nuovo
+    // o tolto la media sulle card cambia: per questo si rifa' la ricerca
+    async vota(ricettaId: number, stelle: number) {
         await firstValueFrom(
-            this.http.post(`${API_SCRITTURE}/ricette/${ricettaId}/recensioni`, dati),
+            this.http.put(`${API_SCRITTURE}/ricette/${ricettaId}/voto`, { stelle }),
         );
         this.cerca(this.filtri());
     }
 
-    async eliminaRecensione(id: number) {
-        await firstValueFrom(this.http.delete(`${API_SCRITTURE}/recensioni/${id}`));
+    async togliVoto(ricettaId: number) {
+        await firstValueFrom(this.http.delete(`${API_SCRITTURE}/ricette/${ricettaId}/voto`));
         this.cerca(this.filtri());
-    }
-
-    // La segnalazione non cambia la media: niente ricerca da rifare
-    async segnalaRecensione(id: number, motivo: string) {
-        await firstValueFrom(
-            this.http.post(`${API_SCRITTURE}/recensioni/${id}/segnala`, { motivo }),
-        );
     }
 }

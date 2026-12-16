@@ -1,10 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import {
+    email,
     form,
     FormField,
     FormRoot,
     maxLength,
     minLength,
+    pattern,
     required,
     validate,
 } from '@angular/forms/signals';
@@ -23,7 +25,7 @@ export class Registrazione {
     private router = inject(Router);
 
     errore = signal('');
-    dati = signal({ username: '', password: '', conferma: '' });
+    dati = signal({ username: '', email: '', password: '', conferma: '' });
 
     // Le stesse regole di controlla_dati_registrazione() in Flask
     modulo = form(
@@ -32,6 +34,13 @@ export class Registrazione {
             required(campo.username, { message: 'Scrivi uno username' });
             minLength(campo.username, 3, { message: 'Almeno 3 caratteri' });
             maxLength(campo.username, 40, { message: 'Al massimo 40 caratteri' });
+            // [^@]* = "qualunque carattere tranne la @": con una @ lo username si
+            // confonderebbe con un'email nel login
+            pattern(campo.username, /^[^@]*$/, { message: 'Lo username non può contenere la @' });
+            // email(): la regola nuova del giorno 9, controlla che sembri un'email
+            required(campo.email, { message: 'Scrivi la tua email' });
+            email(campo.email, { message: 'Email non valida' });
+            maxLength(campo.email, 120, { message: 'Al massimo 120 caratteri' });
             required(campo.password, { message: 'Scrivi una password' });
             minLength(campo.password, 8, { message: 'Almeno 8 caratteri' });
             // Una regola SCRITTA DA NOI, che le slide non hanno: validate riceve
@@ -48,14 +57,17 @@ export class Registrazione {
             submission: {
                 action: async () => {
                     this.errore.set('');
-                    const { username, password } = this.dati();
+                    // d.email e non una variabile "email": quel nome e' gia' la
+                    // regola email() importata qui sopra
+                    const d = this.dati();
                     try {
                         // registrato, entra subito: non deve riscrivere tutto nel login
-                        await this.autenticazione.registra(username, password);
-                        await this.autenticazione.entra(username, password);
+                        await this.autenticazione.registra(d.username, d.email, d.password);
+                        await this.autenticazione.entra(d.username, d.password);
                         this.router.navigate(['/ricette']);
                     } catch (err) {
-                        // per esempio "Username già usato", scritto da Flask
+                        // per esempio "Username già usato" o "Email già usata",
+                        // scritti da Flask
                         this.errore.set(messaggioErrore(err));
                     }
                 },

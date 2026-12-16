@@ -3,10 +3,10 @@ import { Icona } from '../icona/icona';
 
 // Cinque stelle per un voto da 0 a 5, anche a mezze stelle. Due modi:
 //
-// SOLO DA GUARDARE (la media su una card, il voto di una recensione):
+// SOLO DA GUARDARE (la media su una card e nel dettaglio):
 //     <app-stelle [voto]="4.5" />
 //
-// DA SCEGLIERE (il form della recensione): ogni stella ha due meta'
+// DA SCEGLIERE (il tuo voto, nel dettaglio): ogni stella ha due meta'
 // cliccabili, e il voto scelto esce con l'output "scelto" (giorno 4):
 //     <app-stelle [voto]="..." [modificabile]="true" (scelto)="scegliVoto($event)" />
 @Component({
@@ -17,7 +17,7 @@ import { Icona } from '../icona/icona';
 export class Stelle {
     voto = input.required<number>();
     modificabile = input(false);
-    // stelle piu' grandi, per il form e per la media nel dettaglio
+    // stelle piu' grandi, per il tuo voto nel dettaglio
     grande = input(false);
 
     scelto = output<number>();

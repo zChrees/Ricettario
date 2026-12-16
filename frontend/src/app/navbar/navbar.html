@@ -1,6 +1,6 @@
 <nav class="bg-barra text-su-barra shadow">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 p-4">
-        <a routerLink="/ricette" class="font-serif text-2xl font-bold">Ricettario</a>
+        <a routerLink="/ricette" class="font-titoli text-2xl font-extrabold">Ricettario</a>
 
         <div class="flex flex-wrap items-center gap-4">
             <a
@@ -21,57 +21,78 @@
                     Nuova ricetta
                 </a>
                 <a
-                    routerLink="/liste/preferiti"
+                    routerLink="/preferiti"
                     routerLinkActive="underline"
                     class="flex items-center gap-1"
                 >
                     <app-icona nome="cuore" class="size-5" />
                     Preferiti
                 </a>
-                <a
-                    routerLink="/liste/desideri"
-                    routerLinkActive="underline"
-                    class="flex items-center gap-1"
-                >
-                    <app-icona nome="segnalibro" class="size-5" />
-                    Desideri
-                </a>
-                <!-- solo l'amministratore vede il link alle segnalazioni -->
-                @if (autenticazione.amministratore()) {
-                    <a
-                        routerLink="/admin"
-                        routerLinkActive="underline"
-                        class="flex items-center gap-1"
-                    >
-                        <app-icona nome="bandiera" class="size-5" />
-                        Segnalazioni
-                    </a>
-                }
-                <span class="flex items-center gap-1">
-                    <app-icona nome="utente" class="size-5" />
-                    {{ autenticazione.username() }}
-                </span>
-                <button (click)="esci()" class="underline">Esci</button>
-            } @else {
-                <a routerLink="/login" routerLinkActive="underline">Accedi</a>
-                <a routerLink="/registrati" routerLinkActive="underline">Registrati</a>
             }
 
-            <!-- il menu dei temi: change scatta quando si sceglie un'altra voce -->
-            <label class="flex items-center gap-2 text-sm">
-                Tema
-                <select
-                    #sceltaTema
-                    (change)="tema.scegli(sceltaTema.value)"
-                    class="rounded border border-bordo bg-superficie px-2 py-1 text-testo"
+            <!-- IL PROFILO: un bottone che apre e chiude un menu.
+                 relative: il menu qui sotto si posiziona rispetto a questo div -->
+            <div class="relative">
+                <button
+                    type="button"
+                    (click)="apriChiudi()"
+                    title="Profilo"
+                    [attr.aria-expanded]="menuAperto()"
+                    class="flex items-center gap-1 rounded-full px-2 py-1 hover:bg-white/10"
                 >
-                    @for (t of temi; track t.id) {
-                        <option [value]="t.id" [selected]="t.id === tema.attuale()">
-                            {{ t.nome }}
-                        </option>
+                    <app-icona nome="utente" class="size-6" />
+                    @if (autenticazione.entrato()) {
+                        {{ autenticazione.username() }}
                     }
-                </select>
-            </label>
+                </button>
+
+                @if (menuAperto()) {
+                    <!-- un velo trasparente grande come la finestra, sotto il menu:
+                         un clic fuori dal menu cade qui e lo chiude -->
+                    <button
+                        type="button"
+                        (click)="chiudi()"
+                        aria-label="Chiudi il menu"
+                        class="fixed inset-0 z-10 cursor-default"
+                    ></button>
+
+                    <!-- absolute: il menu galleggia sotto il bottone, allineato a destra -->
+                    <div
+                        class="absolute top-full right-0 z-20 mt-2 flex w-48 flex-col rounded-lg border border-bordo bg-superficie py-1 text-testo shadow-lg"
+                    >
+                        @if (autenticazione.entrato()) {
+                            <p class="border-b border-bordo px-4 py-2 text-sm text-tenue">
+                                Entrato come
+                                <strong class="text-testo">{{ autenticazione.username() }}</strong>
+                            </p>
+                            <button
+                                type="button"
+                                (click)="esci()"
+                                class="px-4 py-2 text-left hover:bg-sfondo"
+                            >
+                                Esci
+                            </button>
+                        } @else {
+                            <!-- (click)="chiudi()": il link porta alla pagina, e il
+                                 menu si chiude -->
+                            <a
+                                routerLink="/login"
+                                (click)="chiudi()"
+                                class="px-4 py-2 hover:bg-sfondo"
+                            >
+                                Accedi
+                            </a>
+                            <a
+                                routerLink="/registrati"
+                                (click)="chiudi()"
+                                class="px-4 py-2 hover:bg-sfondo"
+                            >
+                                Registrati
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
         </div>
     </div>
 </nav>
